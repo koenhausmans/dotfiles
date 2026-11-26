@@ -184,15 +184,23 @@ Delete a line to delete the file. Open oil with `:e .`.
 | `,hs` / `,hr` (normal / visual) | Stage / reset the current hunk or selected lines. |
 | `,hS` / `,hR` | Stage / reset all changes in the current buffer. |
 | `,hp` / `,hi` | Preview a hunk in a popup / inline. |
-| `,hb` | Show blame for the current line. |
-| `,tb` | Toggle current-line Git blame. |
-| `,ti` | Toggle Git intra-line diff highlighting. |
-| `,hd` / `,hD` | Diff against the index / parent commit. |
+| `,gb` | Toggle the full-file blame split. |
+| `,gl` | Show blame for the current line. |
+| `,gt` | Toggle current-line Git blame. |
+| `,gw` | Toggle Git intra-line diff highlighting. |
+| `,gd` | Toggle the diff against the index. |
+| `,gD` | Diff against the parent commit. |
 | `,hq` / `,hQ` | Put changed hunks from the current file / repository into quickfix. |
 | `ih` (visual / operator-pending) | Select a Git hunk. |
 
 Gitsigns adds these bindings only to attached buffers. Its blame and intra-line
 diff toggles change settings for the whole session, not only the current buffer.
+In the blame split, `,gb` or `q` closes it; `Enter` shows available actions.
+From another window showing the same file, `,gb` closes its blame split, even in another tab.
+For line blame, press `,gl` again to focus the popup, then `q` to close it.
+Moving the cursor in the file also closes the popup. Gitsigns popups have rounded borders.
+Press `,gd` in either index-diff split to close it. Write or discard any edits
+in the index buffer before closing; writing that buffer updates the Git index.
 `[c` / `]c` navigate comments. To execute native diff
 navigation without mappings, use `:normal! [c` or `:normal! ]c` in a diff window.
 
@@ -203,7 +211,7 @@ These shortcuts apply inside Diffview. Press `g?` for the full list in the curre
 
 | Keys | Action |
 | --- | --- |
-| `,gb` / `,e` | Toggle / focus the file panel. |
+| `,gB` / `,e` | Toggle / focus the file panel. |
 | `Tab` / `Shift-Tab` | Open the next / previous file's diff. |
 | `,gco` / `,gct` / `,gcb` / `,gca` | Choose ours / theirs / base / all for the current conflict in a diff buffer. |
 | `,gcO` / `,gcT` / `,gcB` / `,gcA` | Apply that choice to every conflict in the file. Available in diff buffers and the file panel. |

@@ -241,12 +241,6 @@ do
     vim.keymap.set('n', '<leader>z', '<cmd>b#<cr>',      { silent = true, desc = 'Switch to alternate buffer' })
     vim.keymap.set('n', '<leader>w', '<cmd>write<cr>', { silent = true, desc = '[W]rite this buffer' })
 
-    -- vim.keymap.set('n', '<leader>gs', '<cmd>Git<cr>',                  { silent = true })
-    -- vim.keymap.set('n', '<leader>gd', '<cmd>DiffviewOpen<cr>',         { silent = true })
-    -- vim.keymap.set('n', '<leader>gc', '<cmd>DiffviewClose<cr>',        { silent = true })
-    -- vim.keymap.set('n', '<leader>gb', '<cmd>Git blame<cr>',            { silent = true })
-    -- vim.keymap.set('n', '<leader>gl', '<cmd>Git log<cr>',              { silent = true })
-
     --
     -- When changing indentation, stay in visual mode if applicable
     --
@@ -424,7 +418,148 @@ do
     --
     vim.pack.add { gh 'lewis6991/gitsigns.nvim' }
     local gitsigns = require 'gitsigns'
+
+    local diff_views, pending_diff = {}, {}
+
+    local function close_index_diff(view)
+        for _, entry in ipairs(view.revisions) do
+            if vim.api.nvim_win_is_valid(entry.win)
+                and vim.api.nvim_win_get_buf(entry.win) == entry.buf
+                and vim.wo[entry.win].diff and vim.bo[entry.buf].modified then
+                vim.notify('Write or discard index buffer changes before closing the diff', vim.log.levels.WARN)
+                return
+            end
+        end
+        for _, entry in ipairs(view.revisions) do
+            if vim.api.nvim_win_is_valid(entry.win)
+                and vim.api.nvim_win_get_buf(entry.win) == entry.buf and vim.wo[entry.win].diff then
+                local ok, err = pcall(vim.api.nvim_win_close, entry.win, false)
+                if not ok then
+                    vim.notify(err, vim.log.levels.ERROR)
+                    return
+                end
+            end
+            diff_views[entry.win] = nil
+        end
+        diff_views[view.source_win] = nil
+        if vim.api.nvim_win_is_valid(view.source_win)
+            and vim.api.nvim_win_get_buf(view.source_win) == view.source_buf
+            and vim.wo[view.source_win].diff then
+            vim.api.nvim_win_call(view.source_win, function() vim.cmd.diffoff() end)
+        end
+    end
+
+    local function toggle_index_diff()
+        local win = vim.api.nvim_get_current_win()
+        local bufnr = vim.api.nvim_get_current_buf()
+        local view = diff_views[win]
+        if view then
+            local matches = win == view.source_win and bufnr == view.source_buf
+            local active = false
+            for _, entry in ipairs(view.revisions) do
+                if win == entry.win and bufnr == entry.buf then matches = true end
+                if vim.api.nvim_win_is_valid(entry.win)
+                    and vim.api.nvim_win_get_buf(entry.win) == entry.buf and vim.wo[entry.win].diff then
+                    active = true
+                end
+            end
+            if matches then
+                close_index_diff(view)
+                if active then return end
+            end
+            diff_views[win] = nil
+        end
+        if pending_diff[win] then
+            pending_diff[win].cancelled = not pending_diff[win].cancelled
+            return
+        end
+        if vim.wo[win].diff then return end
+
+        local status = vim.b[bufnr].gitsigns_status_dict
+        local relpath = status and status.root and status.gitdir
+            and vim.fs.relpath(status.root, vim.api.nvim_buf_get_name(bufnr))
+        if not relpath then return end
+        local prefix = 'gitsigns://' .. status.gitdir .. '//'
+        local suffix = ':' .. relpath
+        local tab = vim.api.nvim_get_current_tabpage()
+        local existing = {}
+        for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do existing[w] = true end
+        local request = { cancelled = false }
+        pending_diff[win] = request
+        gitsigns.diffthis(nil, nil, function(err)
+            pending_diff[win] = nil
+            if err then
+                vim.notify(err, vim.log.levels.ERROR)
+                return
+            end
+            if not vim.api.nvim_tabpage_is_valid(tab) then return end
+            local revisions = {}
+            for _, w in ipairs(vim.api.nvim_tabpage_list_wins(tab)) do
+                local b = vim.api.nvim_win_get_buf(w)
+                local name = vim.api.nvim_buf_get_name(b)
+                if not existing[w] and vim.wo[w].diff
+                    and name:sub(1, #prefix) == prefix and name:sub(-#suffix) == suffix then
+                    table.insert(revisions, { win = w, buf = b })
+                end
+            end
+            if #revisions == 0 then return end
+            local opened = { source_win = win, source_buf = bufnr, revisions = revisions }
+            diff_views[win] = opened
+            for _, entry in ipairs(revisions) do
+                diff_views[entry.win] = opened
+                vim.keymap.set('n', '<leader>gd', toggle_index_diff, { buffer = entry.buf, desc = 'Toggle Git index [D]iff' })
+            end
+            if request.cancelled then close_index_diff(opened) end
+        end)
+    end
+
+    local pending_blame = {}
+    local function find_blame(bufnr)
+        for _, win in ipairs(vim.api.nvim_list_wins()) do
+            if vim.w[win].gitsigns_blame_source_buf == bufnr
+                and vim.bo[vim.api.nvim_win_get_buf(win)].filetype == 'gitsigns-blame' then
+                return win
+            end
+        end
+    end
+
+    local function toggle_blame()
+        local bufnr = vim.api.nvim_get_current_buf()
+        local blame_win = find_blame(bufnr)
+        if blame_win then
+            vim.api.nvim_win_close(blame_win, true)
+        elseif pending_blame[bufnr] then
+            pending_blame[bufnr].cancelled = not pending_blame[bufnr].cancelled
+        else
+            local request = { cancelled = false }
+            pending_blame[bufnr] = request
+            gitsigns.blame(nil, function(err)
+                pending_blame[bufnr] = nil
+                if err then
+                    vim.notify(err, vim.log.levels.ERROR)
+                elseif request.cancelled then
+                    local win = find_blame(bufnr)
+                    if win then vim.api.nvim_win_close(win, true) end
+                end
+            end)
+        end
+    end
+
+    vim.api.nvim_create_autocmd('FileType', {
+        pattern = 'gitsigns-blame',
+        callback = function(args)
+            local blame_win = vim.api.nvim_get_current_win()
+            local source_win = vim.fn.win_getid(vim.fn.winnr('#'))
+            if source_win ~= 0 and vim.api.nvim_win_is_valid(source_win) then
+                vim.w[blame_win].gitsigns_blame_source_buf = vim.api.nvim_win_get_buf(source_win)
+            end
+            vim.keymap.set('n', 'q', '<cmd>close<cr>', { buffer = args.buf, desc = 'Close Git blame' })
+            vim.keymap.set('n', '<leader>gb', '<cmd>close<cr>', { buffer = args.buf, desc = 'Close Git blame' })
+        end,
+    })
+
     gitsigns.setup({
+        preview_config = { border = 'rounded' },
         on_attach = function(bufnr)
             -- Navigation
             vim.keymap.set('n', ']g', function()
@@ -445,14 +580,15 @@ do
             vim.keymap.set('n', '<leader>hR', gitsigns.reset_buffer, { desc = '[R]eset Git buffer', buf = bufnr })
             vim.keymap.set('n', '<leader>hp', gitsigns.preview_hunk, { desc = '[P]review Git [H]unk', buf = bufnr })
             vim.keymap.set('n', '<leader>hi', gitsigns.preview_hunk_inline, { desc = 'Preview Git [H]unk [I]nline', buf = bufnr })
-            vim.keymap.set('n', '<leader>hb', function() gitsigns.blame_line { full = true } end, { desc = 'Git [B]lame line', buf = bufnr })
-            vim.keymap.set('n', '<leader>hd', gitsigns.diffthis, { desc = 'Git [D]iff against index', buf = bufnr })
-            vim.keymap.set('n', '<leader>hD', function() gitsigns.diffthis '~' end, { desc = 'Git [D]iff against parent commit', buf = bufnr })
             vim.keymap.set('n', '<leader>hQ', function() gitsigns.setqflist 'all' end, { desc = 'Git [H]unks to [Q]uickfix (repository)', buf = bufnr })
             vim.keymap.set('n', '<leader>hq', gitsigns.setqflist, { desc = 'Git [H]unks to [Q]uickfix (current file)', buf = bufnr })
-            -- Toggles
-            vim.keymap.set('n', '<leader>tb', gitsigns.toggle_current_line_blame, { desc = '[T]oggle Git line [B]lame', buf = bufnr })
-            vim.keymap.set('n', '<leader>ti', gitsigns.toggle_word_diff, { desc = '[T]oggle Git [I]ntra-line diff', buf = bufnr })
+            -- File-level Git actions
+            vim.keymap.set('n', '<leader>gb', toggle_blame, { desc = 'Toggle Git [B]lame', buf = bufnr })
+            vim.keymap.set('n', '<leader>gl', function() gitsigns.blame_line { full = true } end, { desc = 'Git blame [L]ine', buf = bufnr })
+            vim.keymap.set('n', '<leader>gd', toggle_index_diff, { desc = 'Toggle Git index [D]iff', buf = bufnr })
+            vim.keymap.set('n', '<leader>gD', function() gitsigns.diffthis '~' end, { desc = 'Git [D]iff against parent commit', buf = bufnr })
+            vim.keymap.set('n', '<leader>gt', gitsigns.toggle_current_line_blame, { desc = '[T]oggle Git line blame', buf = bufnr })
+            vim.keymap.set('n', '<leader>gw', gitsigns.toggle_word_diff, { desc = 'Toggle Git [W]ord diff', buf = bufnr })
             -- Text object
             vim.keymap.set({ 'o', 'x' }, 'ih', gitsigns.select_hunk, { desc = '[I]nside Git [H]unk', buf = bufnr })
         end,
@@ -516,7 +652,7 @@ do
     local function diffview_keymaps(conflict_keys)
         local mappings = {
             { 'n', '<leader>b', false },
-            { 'n', '<leader>gb', diffview_actions.toggle_files, { desc = 'Toggle [G]it file panel' } },
+            { 'n', '<leader>gB', diffview_actions.toggle_files, { desc = 'Toggle [G]it file panel' } },
         }
         local versions = { o = 'ours', t = 'theirs', b = 'base', a = 'all' }
         for suffix in conflict_keys:gmatch('.') do
