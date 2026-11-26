@@ -4,6 +4,7 @@ Dotfiles
 Neovim ToDo
 ------------
 
+- [x] Add a toggle for markview `<leader>tm`
 - [ ] Typst: Support for terminal output instead of HTML / PDF
 
 ### Plugins to consider

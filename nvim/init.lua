@@ -681,6 +681,7 @@ do
     --
     vim.pack.add { gh 'OXY2DEV/markview.nvim' }
     require('markview').setup()
+    vim.keymap.set('n', '<leader>tm', '<cmd>Markview toggle<cr>', { desc = '[T]oggle [M]arkview' })
 
     --
     -- vim-cool: Smarter highlighting support

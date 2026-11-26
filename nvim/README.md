@@ -225,6 +225,7 @@ These shortcuts apply inside Diffview. Press `g?` for the full list in the curre
 | --- | --- |
 | `<` / `>` / `=` (visual) | Change indentation or reindent, then keep the selection. |
 | `,tw` / `,ts` | Toggle wrapping / spell checking in the current window. |
+| `,tm` | Toggle Markview rendering in the current buffer. |
 | `,lt` (normal) | Trim trailing whitespace throughout the current buffer (mini.trailspace). |
 | `gcc` / `gc{motion}` / `gc` (visual) | Toggle comments. |
 | `ds{char}` / `cs{old}{new}` | Delete or change surrounding characters or tags (nvim-surround). |
@@ -340,7 +341,7 @@ In command-line mode, `Tab` opens completion or selects the next item. `Shift-Ta
 | --- | --- |
 | `:Indent {n}` | Set only the current buffer's indentation to a positive integer number of spaces, e.g. `:Indent 2`. |
 | `:SudoWrite` / `:w!!` | Save the whole file with root permissions. Needs a named file buffer, marks it saved only after a successful write, and overwrites directly without a backup or atomic replacement. |
-| `:Markview` / `:Markview enable` / `:Markview disable` | Toggle or set inline rendering of headings, tables, code blocks, and checkboxes. Raw syntax returns when the cursor enters an element. On by default for Markdown and Typst. |
+| `:Markview` / `:Markview enable` / `:Markview disable` | Toggle inline rendering globally, or enable / disable it in the current buffer. Renders headings, tables, code blocks, and checkboxes. Raw syntax returns when the cursor enters an element. On by default for Markdown and Typst. |
 
 In command-line mode, `%%` inserts the current file's directory.
 
