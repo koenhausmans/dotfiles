@@ -562,13 +562,13 @@ do
         preview_config = { border = 'rounded' },
         on_attach = function(bufnr)
             -- Navigation
-            vim.keymap.set('n', ']g', function()
+            vim.keymap.set('n', ']h', function()
                 gitsigns.nav_hunk 'next'
-            end, { desc = 'Next [G]it Change', buf = bufnr })
+            end, { desc = 'Next Git [H]unk', buf = bufnr })
 
-            vim.keymap.set('n', '[g', function()
+            vim.keymap.set('n', '[h', function()
                 gitsigns.nav_hunk 'prev'
-            end, { desc = 'Previous [G]it Change', buf = bufnr })
+            end, { desc = 'Previous Git [H]unk', buf = bufnr })
 
             -- Visual mode actions
             vim.keymap.set('v', '<leader>hs', function() gitsigns.stage_hunk { vim.fn.line '.', vim.fn.line 'v' } end, { desc = '[S]tage Git [H]unk selection', buf = bufnr })

@@ -180,7 +180,7 @@ Delete a line to delete the file. Open oil with `:e .`.
 
 | Keys | Action |
 | --- | --- |
-| `[g` / `]g` | Go to the previous / next Git hunk, including in diff windows. |
+| `[h` / `]h` | Go to the previous / next Git hunk, including in diff windows. |
 | `,hs` / `,hr` (normal / visual) | Stage / reset the current hunk or selected lines. |
 | `,hS` / `,hR` | Stage / reset all changes in the current buffer. |
 | `,hp` / `,hi` | Preview a hunk in a popup / inline. |
