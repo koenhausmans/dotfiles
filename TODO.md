@@ -4,9 +4,6 @@ Dotfiles
 Neovim ToDo
 ------------
 
-- [x] Add a toggle for markview `<leader>tm`
-- [ ] Typst: Support for terminal output instead of HTML / PDF
-
 ### Plugins to consider
 
 - [ ] nvim-dap -> Debugger client (breakpoints, stepping, variable inspection) through
@@ -21,5 +18,3 @@ Neovim ToDo
   - [ ] Consider mini.notify for vim.notify overridng
 - [ ] NMAC427/guess-indent.nvim : Auto-recognize indentation of file
   - Is there another alternative from mini.nvim?
-- [ ] Research more useful leader keys to add, especially for the `<leader>l` group. Or give me a full list of default LSP actions. E.g. how to rename a keyword? How to rename a function? How to rename a variable?
-
