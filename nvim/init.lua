@@ -189,10 +189,11 @@ end
 --- KEYMAPS & AUTOCMDS {{{
 
 do
-    local function diagnostic_text_enabled(bufnr)
-        local enabled = vim.b[bufnr].diagnostic_virtual_text
-        if enabled ~= nil then return enabled end
-        return vim.bo[bufnr].filetype ~= 'markdown'
+    -- Per-buffer diagnostic display: 'text', 'lines', or 'off'
+    local function diagnostic_display(bufnr)
+        local display = vim.b[bufnr].diagnostic_display
+        if display ~= nil then return display end
+        return vim.bo[bufnr].filetype == 'markdown' and 'off' or 'text'
     end
 
     vim.diagnostic.config {
@@ -203,7 +204,10 @@ do
 
         virtual_text = function(_, bufnr)
             -- Neovim accepts boolean results, but its annotation requires an options table.
-            return diagnostic_text_enabled(bufnr) --[[@as vim.diagnostic.Opts.VirtualText]]
+            return (diagnostic_display(bufnr) == 'text') --[[@as vim.diagnostic.Opts.VirtualText]]
+        end,
+        virtual_lines = function(_, bufnr)
+            return (diagnostic_display(bufnr) == 'lines') --[[@as vim.diagnostic.Opts.VirtualLines]]
         end,
 
         -- Auto open the float, so you can easily read the errors when jumping with `[d` and `]d`
@@ -249,15 +253,23 @@ do
     vim.keymap.set('v', '=', '=gv', { desc = 'Reindent and keep selection' })
 
     --
-    -- Toggle wrapping, spell checking, and diagnostic text through leader shortcuts
+    -- Toggle wrapping, spell checking, and diagnostics through leader shortcuts
     --
     vim.keymap.set('n', '<leader>tw', function() vim.wo.wrap = not vim.wo.wrap end, { desc = '[T]oggle [W]rap' })
     vim.keymap.set('n', '<leader>ts', function() vim.wo.spell = not vim.wo.spell end, { desc = '[T]oggle [S]pell checking' })
-    vim.keymap.set('n', '<leader>td', function()
+    vim.keymap.set('n', '<leader>tv', function()
         local bufnr = vim.api.nvim_get_current_buf()
-        vim.b[bufnr].diagnostic_virtual_text = not diagnostic_text_enabled(bufnr)
+        local next_display = { text = 'lines', lines = 'off', off = 'text' }
+        vim.b[bufnr].diagnostic_display = next_display[diagnostic_display(bufnr)]
         vim.diagnostic.show(nil, bufnr)
-    end, { desc = '[T]oggle [D]iagnostic text' })
+        vim.notify('Diagnostic display: ' .. vim.b[bufnr].diagnostic_display)
+    end, { desc = '[T]oggle diagnostic [V]irtual text / lines' })
+    vim.keymap.set('n', '<leader>td', function()
+        local filter = { bufnr = vim.api.nvim_get_current_buf() }
+        local enabled = not vim.diagnostic.is_enabled(filter)
+        vim.diagnostic.enable(enabled, filter)
+        vim.notify('Diagnostics ' .. (enabled and 'enabled' or 'disabled'))
+    end, { desc = '[T]oggle [D]iagnostics' })
 
     --
     -- Cursorline setting follows window focus
