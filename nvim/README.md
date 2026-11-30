@@ -302,15 +302,19 @@ LSP navigation and action bindings require an attached server. Formatting with `
 | Keys | Action |
 | --- | --- |
 | `grd` | Go to the definition. |
-| `grD` | Go to the declaration with Neovim's native LSP handler. Requires server support. |
+| `grD` | Go to the declaration. Requires server support. |
 | `gri` / `grr` | Find implementations / references with fzf-lua. |
+| `grc` / `grC` | Find incoming / outgoing calls with fzf-lua. |
+| `grf` | Find definitions, references, implementations, and calls in one fzf-lua picker. |
 | `grt` | Go to the type definition. |
 | `gO` | Search symbols in the current document. |
 | `gW` | Search workspace symbols with live server queries. |
 | `K` | Show hover information. |
 | `grn` | Rename a symbol. |
-| `gra` (normal / visual) | Select a code action with fzf-lua. |
+| `gra` (normal / visual) | Select a code action with fzf-lua, with a diff preview. |
 | `Ctrl-w d` | Show diagnostics at the cursor (built-in). |
+| `,lq` | Send buffer diagnostics to the location list. |
+| `,lr` / `,ll` | Restart the language servers / show LSP health and info. |
 | `,td` | Toggle inline diagnostic text in the current buffer (LSP and linters). Defaults off for Markdown, on for other filetypes. Signs, underlines, navigation, and diagnostic floats remain available. |
 | `,th` | Toggle inlay hints in the current buffer. Available when an attached server supports hints; initially off. Hints show inferred types or parameter names without changing the file. |
 | `,lf` (normal / visual) | Format the buffer / selection. See [Language servers and formatters](#language-servers-and-formatters) for installation and format-on-save behavior. |

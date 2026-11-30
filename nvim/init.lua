@@ -848,7 +848,7 @@ do
             vim.keymap.set('n', 'grd', fzf.lsp_definitions, { buffer = event.buf, silent = true, desc = '[G]oto [D]efinition' })
 
             -- Jump to the declaration of the word under your cursor
-            vim.keymap.set('n', 'grD', vim.lsp.buf.declaration, { buffer = event.buf, silent = true, desc = '[G]oto [D]eclaration' })
+            vim.keymap.set('n', 'grD', fzf.lsp_declarations, { buffer = event.buf, silent = true, desc = '[G]oto [D]eclaration' })
 
             -- Jump to the type of the word under your cursor
             vim.keymap.set('n', 'grt', fzf.lsp_typedefs, { buffer = event.buf, silent = true, desc = '[G]oto [T]ype Definition' })
@@ -859,13 +859,19 @@ do
             -- Fuzzy find all the symbols in your current workspace
             vim.keymap.set('n', 'gW', function() fzf.lsp_live_workspace_symbols({ jump1 = false }) end, { buffer = event.buf, silent = true, desc = 'Open Workspace Symbols' })
 
-            -- TODO: To be used?
-            -- vim.keymap.set('n', 'grn', vim.lsp.buf.rename, { buffer = event.buf, silent = true, desc = '[R]e[n]ame symbol' })
-            -- vim.keymap.set({ 'n', 'x' }, 'gra', function() fzf.lsp_code_actions({ jump1 = false, silent = true }) end, { buffer = event.buf, silent = true, desc = 'Code [A]ctions' })
-            -- vim.keymap.set('n', 'K', vim.lsp.buf.hover, { buffer = event.buf, silent = true, desc = 'Hover information' })
+            -- Code actions with diff preview
+            vim.keymap.set({ 'n', 'x' }, 'gra', fzf.lsp_code_actions, { buffer = event.buf, silent = true, desc = 'Code [A]ctions' })
 
-            -- vim.keymap.set('n', '<leader>ld', vim.diagnostic.open_float, { buffer = event.buf, silent = true, desc = '[L]SP: [D]iagnostics at cursor' })
-            -- vim.keymap.set('n', '<leader>lq', vim.diagnostic.setloclist, { buffer = event.buf, silent = true, desc = '[L]SP: Diagnostics to location list' })
+            -- Combined picker: definitions, references, implementations, calls, ...
+            vim.keymap.set('n', 'grf', fzf.lsp_finder, { buffer = event.buf, silent = true, desc = 'LSP [F]inder' })
+
+            -- Call hierarchy
+            vim.keymap.set('n', 'grc', fzf.lsp_incoming_calls, { buffer = event.buf, silent = true, desc = 'Incoming [C]alls' })
+            vim.keymap.set('n', 'grC', fzf.lsp_outgoing_calls, { buffer = event.buf, silent = true, desc = 'Outgoing [C]alls' })
+
+            vim.keymap.set('n', '<leader>lq', vim.diagnostic.setloclist, { buffer = event.buf, silent = true, desc = 'Diagnostics to location list' })
+            vim.keymap.set('n', '<leader>lr', '<cmd>lsp restart<cr>', { buffer = event.buf, silent = true, desc = '[R]estart LSP' })
+            vim.keymap.set('n', '<leader>ll', '<cmd>checkhealth vim.lsp<cr>', { buffer = event.buf, silent = true, desc = '[L]SP info' })
         end,
     })
 
