@@ -47,7 +47,7 @@ Buffers without parsers keep their normal syntax and indentation.
 - Language support: completion, snippets, signature help, diagnostics, and formatting.
 - Files and navigation: editable directory buffers, fuzzy search, and labeled jumps.
 - Git: history, diffs, change markers, blame, and hunk actions.
-- Appearance: statusline, TODO and reference highlights, rendered documents, indent guides, and highlighted split borders.
+- Appearance: statusline, TODO and reference highlights, rendered documents, indent guides, highlighted split borders, and rounded borders on floating windows.
 - Editing: four-space indentation, persistent undo, smart-case search, marker folds, and splits that open below or to the right.
 - Defaults: line numbers, visible whitespace, a fixed sign column, and a cursor line in the active window.
 
@@ -198,7 +198,7 @@ diff toggles change settings for the whole session, not only the current buffer.
 In the blame split, `,gb` or `q` closes it; `Enter` shows available actions.
 From another window showing the same file, `,gb` closes its blame split, even in another tab.
 For line blame, press `,gl` again to focus the popup, then `q` to close it.
-Moving the cursor in the file also closes the popup. Gitsigns popups have rounded borders.
+Moving the cursor in the file also closes the popup.
 Press `,gd` in either index-diff split to close it. Write or discard any edits
 in the index buffer before closing; writing that buffer updates the Git index.
 `[c` / `]c` navigate comments. To execute native diff

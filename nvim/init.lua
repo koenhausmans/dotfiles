@@ -49,6 +49,9 @@ do
     -- Show which line your cursor is on
     vim.o.cursorline = true
 
+    -- Rounded borders for floating windows (LSP hover, diagnostics, Git previews)
+    vim.o.winborder = 'rounded'
+
     -- Minimal number of screen lines to keep above and below the cursor.
     vim.o.scrolloff = 5
     vim.o.sidescrolloff = 2
@@ -199,7 +202,7 @@ do
     vim.diagnostic.config {
         update_in_insert  = false,
         severity_sort = true,
-        float = { border = 'rounded', source = 'if_many' },
+        float = { source = 'if_many' },
         underline = { severity = { min = vim.diagnostic.severity.WARN } },
 
         virtual_text = function(_, bufnr)
@@ -571,7 +574,6 @@ do
     })
 
     gitsigns.setup({
-        preview_config = { border = 'rounded' },
         on_attach = function(bufnr)
             -- Navigation
             vim.keymap.set('n', ']h', function()
