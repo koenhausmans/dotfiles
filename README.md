@@ -50,6 +50,7 @@ OpenCode settings stay local in `~/.config/opencode/opencode.json(c)` (or under
 ## More
 
 - [Tool configuration](tool-configs/README.md): bat, rumdl, and OpenCode
+- [Antigravity CLI](tool-configs/antigravity/README.md): opt-in Gemini setup
 - [Bash](bash/README.md) and [Zsh](zsh/README.md): shell setup and managed dependencies
 - [mise](mise/README.md): managed tools
 - [zoxide](zoxide/README.md): directory navigation and history migration

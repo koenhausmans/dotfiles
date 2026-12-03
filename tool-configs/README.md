@@ -13,3 +13,4 @@ skip, overwrite, backup, and diff prompts.
 - [bat](bat/README.md): display defaults and file previews.
 - [rumdl](rumdl/README.md): global lint rules for Markdown.
 - [OpenCode](opencode/README.md): global instructions and initial configuration.
+- [Antigravity CLI](antigravity/README.md): opt-in Gemini setup using shared instructions and skills.

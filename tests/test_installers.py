@@ -1,5 +1,6 @@
 """Smoke checks for the top-level and component installers."""
 
+import json
 import os
 import pty
 import shutil
@@ -146,6 +147,26 @@ class InstallerTests(unittest.TestCase):
             self.assertFalse(destination.is_symlink())
             self.assertEqual(destination.read_bytes(), (component / "opencode" / name).read_bytes())
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
+        self.assertFalse((self.root / ".gemini").exists())
+
+    def test_antigravity_installs_review_defaults_and_instruction_link(self):
+        component = self.root / "tool-configs" / "antigravity"
+        shutil.copytree(REPO / "tool-configs" / "antigravity", component)
+        env = {**os.environ, "HOME": str(self.root), "DOTFILES_LINK_CHOICE_FILE": ""}
+
+        for _ in range(2):
+            result = subprocess.run([str(component / "install.sh")],
+                                    capture_output=True, text=True, check=False, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+        gemini = self.root / ".gemini"
+        instructions = gemini / "config" / "AGENTS.md"
+        settings = gemini / "antigravity-cli" / "settings.json"
+        self.assertTrue(instructions.is_symlink())
+        self.assertEqual(instructions.resolve(), component / "AGENTS.md")
+        self.assertFalse(settings.is_symlink())
+        self.assertEqual(json.loads(settings.read_text()),
+                         {"agentMode": "", "toolPermission": "request-review"})
 
     def test_tool_configs_uses_xdg_and_existing_opencode_json(self):
         config_home = self.root / "custom config"
