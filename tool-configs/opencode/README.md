@@ -12,7 +12,9 @@ Files go into `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`:
 - `AGENTS.md` is symlinked. It requests concise, complete replies in Caveman lite
   style. Repository updates apply to the linked instructions.
 - `opencode.jsonc` is copied. If only `opencode.json` exists, the installer uses
-  that path instead. Defaults enable experimental todo tracking and artifacts.
+  that path instead. Defaults load Ponytail for always-on coding guidance and
+  the `/ponytail-review` and `/ponytail-audit` commands. They also enable
+  experimental todo tracking and artifacts.
   Experimental options can change between OpenCode releases.
 - `cli.json` is copied. Defaults select the
   `kanagawa-wave` dark theme and hide the session sidebar. Install the custom theme
