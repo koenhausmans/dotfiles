@@ -226,6 +226,7 @@ These shortcuts apply inside Diffview. Press `g?` for the full list in the curre
 | `<` / `>` / `=` (visual) | Change indentation or reindent, then keep the selection. |
 | `,tw` / `,ts` | Toggle wrapping / spell checking in the current window. |
 | `,tm` | Toggle Markview rendering in the current buffer. |
+| `gtx` / `gt-` / `gt/` / `gt?` / `gt!` / `gt*` (normal / visual) | Toggle a todo checkbox between `[ ]` and `[X]` / `[-]` / `[/]` / `[?]` / `[!]` / `[*]`. |
 | `,lt` (normal) | Trim trailing whitespace throughout the current buffer (mini.trailspace). |
 | `gcc` / `gc{motion}` / `gc` (visual) | Toggle comments. |
 | `ds{char}` / `cs{old}{new}` | Delete or change surrounding characters or tags (nvim-surround). |
@@ -260,6 +261,7 @@ surrounding brackets too (for example, `va)` then `gS`). Format-on-save may refo
 | `;` (normal / visual / operator-pending) | Repeat the last character motion forward. |
 | `,,` | Repeat the last character motion backward. Comma alone is the leader. |
 | `Alt-p` / `Alt-n` | Go to the previous / next reference to the symbol under the cursor (Illuminate defaults). |
+| `]t` / `[t` | Go to the next / previous tab. |
 | `Ctrl-h/j/k/l` | Move between splits and tmux panes with smart-splits. |
 | `Alt-h/j/k/l` | Resize splits and tmux panes by 3 cells with smart-splits. |
 | `Alt-Shift-h/j/k/l` | Resize splits and tmux panes by 6 cells with smart-splits. |

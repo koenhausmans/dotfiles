@@ -18,3 +18,5 @@ Neovim ToDo
   - [ ] Consider mini.notify for vim.notify overridng
 - [ ] NMAC427/guess-indent.nvim : Auto-recognize indentation of file
   - Is there another alternative from mini.nvim?
+
+- [X] Add a `[T]oggle [T]odo` command with `<leader>tt` that toggles a todo item (when running Markview). It should add a [x] inside the []-brackets, or remove it when its already present.

@@ -361,8 +361,10 @@ do
         n_lines = 500,
     }
 
-    -- Easier navigation with brackets
-    require('mini.bracketed').setup()
+    -- Easier navigation with brackets; ]t / [t navigate tabs instead of treesitter nodes
+    require('mini.bracketed').setup { treesitter = { suffix = '' } }
+    vim.keymap.set('n', ']t', '<cmd>tabnext<cr>', { desc = 'Next tab' })
+    vim.keymap.set('n', '[t', '<cmd>tabprevious<cr>', { desc = 'Previous tab' })
 
     -- Preserves window layout when deleting/wiping buffers (replaces vim-bbye)
     local bufremove = require('mini.bufremove')
@@ -697,6 +699,24 @@ do
     require('markview').setup()
     vim.keymap.set('n', '<leader>tm', '<cmd>Markview toggle<cr>', { desc = '[T]oggle [M]arkview' })
 
+    -- Toggle a todo checkbox state, e.g. [ ] <-> [X], on the current or selected lines
+    local function toggle_checkbox(state)
+        return function()
+            local from, to = vim.fn.line('v'), vim.fn.line('.')
+            if from > to then from, to = to, from end
+            local lines = vim.api.nvim_buf_get_lines(0, from - 1, to, false)
+            for i, line in ipairs(lines) do
+                lines[i] = line:gsub('^([%s>]*[-+*%d.)]+%s+%[)(.)(%])', function(pre, cur, post)
+                    return pre .. (cur == state and ' ' or state) .. post
+                end, 1)
+            end
+            vim.api.nvim_buf_set_lines(0, from - 1, to, false, lines)
+        end
+    end
+    for _, state in ipairs { 'X', '-', '/', '?', '!', '*' } do
+        vim.keymap.set({ 'n', 'x' }, 'gt' .. state:lower(), toggle_checkbox(state), { desc = 'Toggle todo [' .. state .. ']' })
+    end
+
     --
     -- vim-cool: Smarter highlighting support
     --
@@ -724,6 +744,7 @@ do
         { '<leader>t', group = '[T]oggle' },
         { 'g', group = 'Go to / actions', mode = { 'n', 'x', 'o' } },
         { 'gr', group = 'LSP Actions', mode = { 'n', 'x' } },
+        { 'gt', group = '[T]odo checkbox', mode = { 'n', 'x' } },
         { '[', group = 'Previous', mode = { 'n', 'x', 'o' } },
         { ']', group = 'Next', mode = { 'n', 'x', 'o' } },
         {
