@@ -800,6 +800,7 @@ do
     vim.keymap.set('n', '<leader>b',  '<cmd>FzfLua buffers<cr>', { silent = true, desc = 'Find [B]uffers' })
     vim.keymap.set('n', '<leader>f',  '<cmd>FzfLua files<cr>', { silent = true, desc = '[F]ind file' })
     vim.keymap.set('n', '<leader>gf', '<cmd>FzfLua git_files<cr>', { silent = true, desc = 'Find [G]it [F]iles' })
+    vim.keymap.set('n', '<leader>gs', '<cmd>FzfLua git_status<cr>', { silent = true, desc = '[G]it [S]tatus' })
 
     vim.keymap.set('n', '<leader>/',  '<cmd>FzfLua live_grep<cr>', { silent = true, desc = 'Live grep' })
     vim.keymap.set('n', '<leader>s.', '<cmd>FzfLua oldfiles<cr>', { silent = true, desc = '[S]earch recent files' })
