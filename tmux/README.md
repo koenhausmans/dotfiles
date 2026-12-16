@@ -9,6 +9,9 @@ Select [mise](../mise/README.md) in the full installer to install tmux 3.8a.
 If mise is already set up, run `mise install tmux`, then check `tmux -V` in a
 new shell. The server profile uses the distribution's tmux package.
 
+Extended keys use CSI-u for Pi on supported tmux versions. To apply the setting
+in a running session, run `tmux set -s extended-keys-format csi-u`, then reopen Pi.
+
 ## Status and colors
 
 The bottom-left status shows the short hostname followed by the session name,
