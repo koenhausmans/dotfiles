@@ -3,6 +3,12 @@
 The prefix is `Ctrl-a`, not `Ctrl-b`. This reference covers custom behavior only.
 Machine-specific overrides go in `~/.tmux.conf.local`.
 
+## Install
+
+Select [mise](../mise/README.md) in the full installer to install tmux 3.8a.
+If mise is already set up, run `mise install tmux`, then check `tmux -V` in a
+new shell. The server profile uses the distribution's tmux package.
+
 ## Status and colors
 
 The bottom-left status shows the short hostname followed by the session name,
