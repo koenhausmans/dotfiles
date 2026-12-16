@@ -10,7 +10,7 @@ Configured in [`config.toml`](config.toml), symlinked to `~/.config/mise/config.
 | Category | Tools |
 |---|---|
 | Runtimes | Node.js LTS, Neovim, Rust stable (via rustup) |
-| CLI | bat, fd, fzf, ripgrep, shellcheck, shfmt, stylua, zoxide, OpenCode |
+| CLI | bat, fd, fzf, ripgrep, shellcheck, shfmt, stylua, zoxide, OpenCode, pi, oh-my-pi (`omp`) |
 | Editor | ruff, rumdl, uv, lua-language-server |
 | npm | basedpyright, prettier, typescript, typescript-language-server, vscode-langservers-extracted, yaml-language-server |
 | pipx (via uv) | yamllint |

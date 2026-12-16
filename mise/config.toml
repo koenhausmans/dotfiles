@@ -12,6 +12,8 @@ shfmt = "latest"
 stylua = "latest"
 zoxide = "latest"
 opencode = "latest"
+"npm:@earendil-works/pi-coding-agent" = "latest"
+"github:can1357/oh-my-pi" = "latest"
 
 ruff = "latest"
 rumdl = "latest"
