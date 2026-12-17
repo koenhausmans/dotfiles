@@ -154,6 +154,9 @@ class InstallerTests(unittest.TestCase):
         pi_keybindings = self.root / ".pi/agent/keybindings.json"
         self.assertFalse(pi_keybindings.is_symlink())
         self.assertEqual(pi_keybindings.read_bytes(), (component / "pi/keybindings.json").read_bytes())
+        omp_config = self.root / ".omp/agent/config.yml"
+        self.assertFalse(omp_config.is_symlink())
+        self.assertEqual(omp_config.read_bytes(), (component / "omp/config.yml").read_bytes())
         self.assertEqual(pi_mcp.read_text(), '{"mcpServers":{"existing":{"url":"https://example.com/mcp"}}}\n')
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
         self.assertFalse((self.root / ".gemini").exists())
@@ -185,8 +188,16 @@ class InstallerTests(unittest.TestCase):
                      opencode / "opencode.json")
 
         pi_agent_dir = self.root / "custom pi agent"
+        pi_agent_dir.mkdir()
+        omp_config = pi_agent_dir / "config.yaml"
+        local_settings = "theme: {dark: light}\n"
+        omp_config.write_text(local_settings)
+        choice = self.root / "choice"
+        choice.write_text("b\n")
+
         result = self.run_tool_configs_installer(XDG_CONFIG_HOME=str(config_home),
-                                                 PI_CODING_AGENT_DIR=str(pi_agent_dir))
+                                                 PI_CODING_AGENT_DIR=str(pi_agent_dir),
+                                                 DOTFILES_LINK_CHOICE_FILE=str(choice))
         self.assertTrue((pi_agent_dir / "extensions/plan-mode.ts").is_symlink())
         self.assertEqual((pi_agent_dir / "extensions/parallel-web.ts").resolve(),
                          self.root / "tool-configs/pi/parallel-web.ts")
@@ -194,6 +205,11 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / ".pi").exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(omp_config.is_symlink())
+        self.assertEqual(omp_config.read_bytes(), (REPO / "tool-configs/omp/config.yml").read_bytes())
+        self.assertEqual((pi_agent_dir / "config.yaml.backup").read_text(), local_settings)
+        self.assertFalse((pi_agent_dir / "config.yml").exists())
+        self.assertFalse((self.root / ".omp").exists())
         self.assertEqual((config_home / "bat" / "config").resolve(),
                          self.root / "tool-configs" / "bat" / "config")
         self.assertEqual((config_home / "rumdl" / "rumdl.toml").resolve(),
@@ -212,6 +228,7 @@ class InstallerTests(unittest.TestCase):
             config_home / "opencode" / "opencode.jsonc",
             config_home / "opencode" / "cli.json",
             self.root / ".pi/agent/keybindings.json",
+            self.root / ".omp/agent/config.yml",
         )
         for destination in destinations:
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -241,6 +258,8 @@ class InstallerTests(unittest.TestCase):
                          (self.root / "tool-configs" / "opencode" / "cli.json").read_bytes())
         self.assertEqual(destinations[5].read_bytes(),
                          (self.root / "tool-configs" / "pi/keybindings.json").read_bytes())
+        self.assertEqual(destinations[6].read_bytes(),
+                         (self.root / "tool-configs/omp/config.yml").read_bytes())
 
     def test_shell_installers_do_not_install_zoxide(self):
         commands = self.root / "commands"

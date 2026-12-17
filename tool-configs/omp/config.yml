@@ -1,0 +1,10 @@
+theme:
+  dark: kanagawa-wave
+  light: light
+symbolPreset: nerd
+composer:
+  shape: field
+statusLine:
+  preset: default
+  separator: powerline-thin
+  contextLine: embedded
