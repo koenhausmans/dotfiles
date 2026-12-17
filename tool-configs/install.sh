@@ -12,7 +12,8 @@ link_files \
     "$BASEDIR/bat/config" "$config_home/bat/config" \
     "$BASEDIR/rumdl/rumdl.toml" "$config_home/rumdl/rumdl.toml" \
     "$BASEDIR/opencode/AGENTS.md" "$config_home/opencode/AGENTS.md" \
-    "$BASEDIR/pi/plan-mode/index.ts" "$pi_agent_dir/extensions/plan-mode.ts"
+    "$BASEDIR/pi/plan-mode/index.ts" "$pi_agent_dir/extensions/plan-mode.ts" \
+    "$BASEDIR/pi/parallel-web.ts" "$pi_agent_dir/extensions/parallel-web.ts"
 
 # Use the existing JSON format when JSONC is absent, rather than adding a second config.
 config="$config_home/opencode/opencode.jsonc"

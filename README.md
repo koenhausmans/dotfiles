@@ -50,7 +50,7 @@ OpenCode settings stay local in `~/.config/opencode/opencode.json(c)` (or under
 ## More
 
 - [Tool configuration](tool-configs/README.md): bat, rumdl, OpenCode, and Pi
-- [Pi](tool-configs/pi/README.md): plan mode and keyboard shortcuts
+- [Pi](tool-configs/pi/README.md): plan mode, web search, and shortcuts
 - [Antigravity CLI](tool-configs/antigravity/README.md): opt-in Gemini setup
 - [Bash](bash/README.md) and [Zsh](zsh/README.md): shell setup and managed dependencies
 - [mise](mise/README.md): managed tools

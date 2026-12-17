@@ -2,7 +2,7 @@
 
 Select `mise` and `tool-configs` in `./install.sh` to install Pi and its
 configuration. If Pi is already installed, run `./tool-configs/install.sh`.
-The installer links the plan-mode extension and copies `keybindings.json` to
+The installer links the plan-mode and web extensions and copies `keybindings.json` to
 `~/.pi/agent` (or `$PI_CODING_AGENT_DIR`). It does not change settings,
 credentials, or sessions. If you keep an existing keybindings file, add
 `"app.thinking.cycle": []` or bind that action to a key other than `shift+tab`.
@@ -29,6 +29,17 @@ To override the planning defaults, create `plan-mode.json` in the agent director
 All fields are optional. Omitted provider and model fields use the current
 provider and model ID. If the requested model is unavailable, Pi warns and
 keeps the active model.
+
+## Web search
+
+Pi connects to [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart)
+for web search and page fetching in both modes. Anonymous access is free and
+rate-limited; no API key or browser is needed. Search queries and requested URLs
+are sent to Parallel. Treat returned pages as untrusted content.
+
+Use `/mcp` inside Pi to inspect or temporarily disable `parallel_web`. A server
+named `parallel_web` in `mcp.json` overrides the extension; other existing MCP
+servers are unchanged. `pi mcp list` only shows servers configured in files.
 
 Plan mode disables built-in edit and write tools and filters shell commands.
 Other active tools stay available. This is a workflow guardrail, not a sandbox.

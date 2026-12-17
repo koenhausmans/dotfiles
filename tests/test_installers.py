@@ -129,6 +129,9 @@ class InstallerTests(unittest.TestCase):
                 self.assertNotIn("── unlisted/install.sh ──", self.tty_output)
 
     def test_tool_configs_installs_links_and_copies_idempotently(self):
+        pi_mcp = self.root / ".pi/agent/mcp.json"
+        pi_mcp.parent.mkdir(parents=True)
+        pi_mcp.write_text('{"mcpServers":{"existing":{"url":"https://example.com/mcp"}}}\n')
         for _ in range(2):
             result = self.run_tool_configs_installer()
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -140,6 +143,7 @@ class InstallerTests(unittest.TestCase):
             ("rumdl/rumdl.toml", config_home / "rumdl" / "rumdl.toml"),
             ("opencode/AGENTS.md", config_home / "opencode" / "AGENTS.md"),
             ("pi/plan-mode/index.ts", self.root / ".pi/agent/extensions/plan-mode.ts"),
+            ("pi/parallel-web.ts", self.root / ".pi/agent/extensions/parallel-web.ts"),
         ):
             self.assertTrue(destination.is_symlink())
             self.assertEqual(destination.resolve(), component / source)
@@ -150,6 +154,7 @@ class InstallerTests(unittest.TestCase):
         pi_keybindings = self.root / ".pi/agent/keybindings.json"
         self.assertFalse(pi_keybindings.is_symlink())
         self.assertEqual(pi_keybindings.read_bytes(), (component / "pi/keybindings.json").read_bytes())
+        self.assertEqual(pi_mcp.read_text(), '{"mcpServers":{"existing":{"url":"https://example.com/mcp"}}}\n')
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
         self.assertFalse((self.root / ".gemini").exists())
 
@@ -183,6 +188,8 @@ class InstallerTests(unittest.TestCase):
         result = self.run_tool_configs_installer(XDG_CONFIG_HOME=str(config_home),
                                                  PI_CODING_AGENT_DIR=str(pi_agent_dir))
         self.assertTrue((pi_agent_dir / "extensions/plan-mode.ts").is_symlink())
+        self.assertEqual((pi_agent_dir / "extensions/parallel-web.ts").resolve(),
+                         self.root / "tool-configs/pi/parallel-web.ts")
         self.assertTrue((pi_agent_dir / "keybindings.json").is_file())
         self.assertFalse((self.root / ".pi").exists())
 

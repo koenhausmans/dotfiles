@@ -131,7 +131,10 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	}
 
 	function restoreNormalModeTools(): void {
-		pi.setActiveTools(toolsBeforePlanMode ?? getNormalModeTools(pi.getActiveTools()));
+		const activeTools = pi.getActiveTools();
+		pi.setActiveTools(toolsBeforePlanMode
+			? uniqueToolNames([...toolsBeforePlanMode, ...activeTools.filter((name) => !PLAN_MANAGED_TOOLS.has(name))])
+			: getNormalModeTools(activeTools));
 		toolsBeforePlanMode = undefined;
 	}
 
