@@ -78,7 +78,7 @@ class InstallerTests(unittest.TestCase):
         return subprocess.run(
             [str(component / "install.sh")], capture_output=True, text=True, check=False,
             env={**os.environ, "HOME": str(self.root), "XDG_CONFIG_HOME": "",
-                 "DOTFILES_LINK_CHOICE_FILE": "", **env})
+                 "PI_CODING_AGENT_DIR": "", "DOTFILES_LINK_CHOICE_FILE": "", **env})
 
     def test_unknown_argument_is_rejected(self):
         result = subprocess.run([str(self.root / "install.sh"), "minimal"],
@@ -139,6 +139,7 @@ class InstallerTests(unittest.TestCase):
             ("bat/config", config_home / "bat" / "config"),
             ("rumdl/rumdl.toml", config_home / "rumdl" / "rumdl.toml"),
             ("opencode/AGENTS.md", config_home / "opencode" / "AGENTS.md"),
+            ("pi/plan-mode/index.ts", self.root / ".pi/agent/extensions/plan-mode.ts"),
         ):
             self.assertTrue(destination.is_symlink())
             self.assertEqual(destination.resolve(), component / source)
@@ -146,6 +147,9 @@ class InstallerTests(unittest.TestCase):
             destination = config_home / "opencode" / name
             self.assertFalse(destination.is_symlink())
             self.assertEqual(destination.read_bytes(), (component / "opencode" / name).read_bytes())
+        pi_keybindings = self.root / ".pi/agent/keybindings.json"
+        self.assertFalse(pi_keybindings.is_symlink())
+        self.assertEqual(pi_keybindings.read_bytes(), (component / "pi/keybindings.json").read_bytes())
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
         self.assertFalse((self.root / ".gemini").exists())
 
@@ -175,7 +179,12 @@ class InstallerTests(unittest.TestCase):
         shutil.copy2(REPO / "tool-configs" / "opencode" / "opencode.jsonc",
                      opencode / "opencode.json")
 
-        result = self.run_tool_configs_installer(XDG_CONFIG_HOME=str(config_home))
+        pi_agent_dir = self.root / "custom pi agent"
+        result = self.run_tool_configs_installer(XDG_CONFIG_HOME=str(config_home),
+                                                 PI_CODING_AGENT_DIR=str(pi_agent_dir))
+        self.assertTrue((pi_agent_dir / "extensions/plan-mode.ts").is_symlink())
+        self.assertTrue((pi_agent_dir / "keybindings.json").is_file())
+        self.assertFalse((self.root / ".pi").exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((config_home / "bat" / "config").resolve(),
@@ -195,6 +204,7 @@ class InstallerTests(unittest.TestCase):
             config_home / "opencode" / "AGENTS.md",
             config_home / "opencode" / "opencode.jsonc",
             config_home / "opencode" / "cli.json",
+            self.root / ".pi/agent/keybindings.json",
         )
         for destination in destinations:
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -222,6 +232,8 @@ class InstallerTests(unittest.TestCase):
                          (self.root / "tool-configs" / "opencode" / "opencode.jsonc").read_bytes())
         self.assertEqual(destinations[4].read_bytes(),
                          (self.root / "tool-configs" / "opencode" / "cli.json").read_bytes())
+        self.assertEqual(destinations[5].read_bytes(),
+                         (self.root / "tool-configs" / "pi/keybindings.json").read_bytes())
 
     def test_shell_installers_do_not_install_zoxide(self):
         commands = self.root / "commands"
