@@ -16,6 +16,7 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { PlanEditor } from "./editor.ts";
 import { captureProfile, readPlanningProfile, selectProfileModel, type ModelProfile } from "./profile.ts";
 import { allStepsComplete, extractTodoItems, isSafeCommand, markCompletedSteps, type TodoItem } from "./utils.ts";
 
@@ -58,6 +59,9 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	let toolsBeforePlanMode: string[] | undefined;
 	let implementationProfile: ModelProfile | undefined;
 	let switchingMode = false;
+	type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorComponent"]>>;
+	let planEditor: EditorFactory | undefined;
+	let previousEditor: EditorFactory | undefined;
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -66,12 +70,22 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	});
 
 	function updateStatus(ctx: ExtensionContext): void {
-		// Footer status
+		if (!ctx.hasUI) return;
+		const currentEditor = ctx.ui.getEditorComponent();
+		if (planModeEnabled && (!planEditor || currentEditor !== planEditor)) {
+			previousEditor = currentEditor;
+			planEditor = (tui, theme, keybindings) => new PlanEditor(tui, theme, keybindings, ctx);
+			ctx.ui.setEditorComponent(planEditor);
+		} else if (!planModeEnabled && planEditor) {
+			if (currentEditor === planEditor) ctx.ui.setEditorComponent(previousEditor);
+			planEditor = undefined;
+			previousEditor = undefined;
+		}
+
+		// Footer status shows execution progress only.
 		if (executionMode && todoItems.length > 0) {
 			const completed = todoItems.filter((t) => t.completed).length;
 			ctx.ui.setStatus("plan-mode", ctx.ui.theme.fg("accent", `📋 ${completed}/${todoItems.length}`));
-		} else if (planModeEnabled) {
-			ctx.ui.setStatus("plan-mode", ctx.ui.theme.fg("warning", "⏸ plan"));
 		} else {
 			ctx.ui.setStatus("plan-mode", undefined);
 		}

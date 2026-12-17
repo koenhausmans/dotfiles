@@ -9,6 +9,7 @@ credentials, or sessions. If you keep an existing keybindings file, add
 Restart Pi without `-e` if you were trying the upstream extension manually.
 
 - **Shift+Tab** or **`/plan`** switches between planning and implementation.
+  The `PLAN ›` label beside the prompt is display-only.
 - **`/thinking`** opens Pi’s thinking-level picker.
 - Choose **Execute the plan** to approve the plan and start implementation.
 
