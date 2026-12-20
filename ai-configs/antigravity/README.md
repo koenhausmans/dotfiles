@@ -5,7 +5,7 @@ and make sure `~/.agents/` contains your shared `instructions/` and `skills/`.
 From the dotfiles root, run:
 
 ```sh
-./tool-configs/antigravity/install.sh
+./ai-configs/antigravity/install.sh
 ```
 
 This opt-in script links `~/.gemini/config/AGENTS.md` to the shared instruction

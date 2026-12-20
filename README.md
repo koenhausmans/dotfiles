@@ -31,7 +31,8 @@ Choose `D` to view an existing → incoming diff, then choose an action.
 | zoxide | one-time `z.sh` history import |
 | vim | full configuration; minimal (`vimrc.minimal`) with `server` |
 | nvim | Neovim configuration |
-| tool-configs | bat, rumdl, OpenCode, Pi, and OMP configuration |
+| tool-configs | bat and rumdl configuration |
+| ai-configs | shared instructions and OpenCode, Pi, and OMP configuration |
 | themes | Claude Code, OpenCode and omp themes |
 
 Prompts use Powerline glyphs; use a Nerd Font such as Pragmasevka ([setup](themes/windows-terminal/README.md#font-and-appearance)).
@@ -45,14 +46,12 @@ Machine-specific settings go in files that aren't tracked in this repo:
 
 The fish template `fish/config.local.fish.template` lists the prompt options.
 OpenCode settings stay local in `~/.config/opencode/opencode.json(c)` (or under
-`$XDG_CONFIG_HOME`); see [OpenCode setup](tool-configs/opencode/README.md).
+`$XDG_CONFIG_HOME`); see [OpenCode setup](ai-configs/opencode/README.md).
 
 ## More
 
-- [Tool configuration](tool-configs/README.md): bat, rumdl, OpenCode, Pi, and OMP
-- [oh-my-pi (OMP)](tool-configs/omp/README.md): starter configuration and prompt appearance
-- [Pi](tool-configs/pi/README.md): plan mode, web search, and shortcuts
-- [Antigravity CLI](tool-configs/antigravity/README.md): opt-in Gemini setup
+- [Tool configuration](tool-configs/README.md): bat and rumdl
+- [AI configuration](ai-configs/README.md): OpenCode, Pi, OMP, and optional Antigravity setup
 - [Bash](bash/README.md) and [Zsh](zsh/README.md): shell setup and managed dependencies
 - [mise](mise/README.md): managed tools
 - [zoxide](zoxide/README.md): directory navigation and history migration

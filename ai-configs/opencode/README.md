@@ -3,14 +3,13 @@
 Install global instructions and initial configuration (not the OpenCode binary):
 
 ```sh
-./tool-configs/install.sh
+./ai-configs/install.sh
 ```
 
-The full `./install.sh` offers the `tool-configs` component; the server profile excludes it.
+The full `./install.sh` offers the `ai-configs` component; the server profile excludes it.
 Files go into `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`:
 
-- `AGENTS.md` is symlinked. It requests concise, complete replies in Caveman lite
-  style. Repository updates apply to the linked instructions.
+- `AGENTS.md` is symlinked to the [shared instruction entry point](../AGENTS.md).
 - `opencode.jsonc` is copied. If only `opencode.json` exists, the installer uses
   that path instead. Defaults load Ponytail for always-on coding guidance and
   the `/ponytail-review` and `/ponytail-audit` commands. They also enable

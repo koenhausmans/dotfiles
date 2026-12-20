@@ -1,3 +1,10 @@
+# AI configuration ownership
+
+Use `ai-configs/` for tool configuration, extensions, keybindings, installers,
+and selecting defaults. Keep reusable skills, prompts, command content, and
+instruction text in `~/github/ai-boilerplate/agents`, exposed as `~/.agents/`.
+Reference that content rather than maintaining another copy here.
+
 # Documentation
 
 Keep READMEs short, compact, and focused on the reader's task.

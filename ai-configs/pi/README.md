@@ -1,12 +1,14 @@
 # Pi
 
-Select `mise` and `tool-configs` in `./install.sh` to install Pi and its
-configuration. If Pi is already installed, run `./tool-configs/install.sh`.
+Select `mise` and `ai-configs` in `./install.sh` to install Pi and its
+configuration. If Pi is already installed, run `./ai-configs/install.sh`.
 The installer links the plan-mode and web extensions and copies `keybindings.json` to
-`~/.pi/agent` (or `$PI_CODING_AGENT_DIR`). It does not change settings,
-credentials, or sessions. If you keep an existing keybindings file, add
-`"app.thinking.cycle": []` or bind that action to a key other than `shift+tab`.
-Restart Pi without `-e` if you were trying the upstream extension manually.
+`~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
+
+The installer does not change settings, credentials, or sessions. If you keep an
+existing keybindings file, add `"app.thinking.cycle": []` or bind that action
+to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the
+upstream extension manually.
 
 - **Shift+Tab** or **`/plan`** switches between planning and implementation.
   The `PLAN ›` label beside the prompt is display-only.
@@ -44,3 +46,7 @@ servers are unchanged. `pi mcp list` only shows servers configured in files.
 Plan mode disables built-in edit and write tools and filters shell commands.
 Other active tools stay available. This is a workflow guardrail, not a sandbox.
 The extension is based on Pi’s upstream example (see [license](plan-mode/LICENSE)).
+
+## Ponytail-style workflow
+
+See [shared instructions and review commands](../README.md).

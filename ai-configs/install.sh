@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$BASEDIR/../lib/links.sh"
+
+opencode="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+pi="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+omp="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"
+for name in caveman ponytail; do
+    file="$HOME/.agents/instructions/$name.instructions.md"
+    [[ -r $file ]] || info 'Missing shared instruction: %s (set up ~/.agents from ai-boilerplate)' "$file"
+done
+mkdir -p -- "$opencode" "$pi/extensions" "$omp"
+link_files \
+    "$BASEDIR/AGENTS.md" "$opencode/AGENTS.md" \
+    "$BASEDIR/AGENTS.md" "$pi/AGENTS.md" \
+    "$BASEDIR/pi/plan-mode/index.ts" "$pi/extensions/plan-mode.ts" \
+    "$BASEDIR/pi/parallel-web.ts" "$pi/extensions/parallel-web.ts"
+if [[ $omp != "$pi" ]]; then
+    link_files "$BASEDIR/AGENTS.md" "$omp/AGENTS.md"
+fi
+
+config="$opencode/opencode.jsonc"
+if [[ ! -e $config && ! -L $config ]] && [[ -e $opencode/opencode.json || -L $opencode/opencode.json ]]; then
+    config="$opencode/opencode.json"
+fi
+omp_config="$omp/config.yml"
+if [[ ! -e $omp_config && ! -L $omp_config ]] && [[ -e $omp/config.yaml || -L $omp/config.yaml ]]; then
+    omp_config="$omp/config.yaml"
+fi
+copy_files \
+    "$BASEDIR/opencode/opencode.jsonc" "$config" \
+    "$BASEDIR/opencode/cli.json" "$opencode/cli.json" \
+    "$BASEDIR/pi/keybindings.json" "$pi/keybindings.json" \
+    "$BASEDIR/omp/config.yml" "$omp_config"

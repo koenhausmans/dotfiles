@@ -1,0 +1,2 @@
+- Before your first reply in a session, read `~/.agents/instructions/caveman.instructions.md`. Apply it to replies unless the user requests another style.
+- Before planning, implementing, or reviewing a code change, read `~/.agents/instructions/ponytail.instructions.md` and apply it to that task.

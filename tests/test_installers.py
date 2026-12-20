@@ -72,13 +72,17 @@ class InstallerTests(unittest.TestCase):
         mise_bin.chmod(0o755)
 
     def run_tool_configs_installer(self, **env):
-        component = self.root / "tool-configs"
-        if not component.exists():
-            shutil.copytree(REPO / "tool-configs", component)
-        return subprocess.run(
-            [str(component / "install.sh")], capture_output=True, text=True, check=False,
-            env={**os.environ, "HOME": str(self.root), "XDG_CONFIG_HOME": "",
-                 "PI_CODING_AGENT_DIR": "", "DOTFILES_LINK_CHOICE_FILE": "", **env})
+        for name in ("tool-configs", "ai-configs"):
+            component = self.root / name
+            if not component.exists():
+                shutil.copytree(REPO / name, component)
+            result = subprocess.run(
+                [str(component / "install.sh")], capture_output=True, text=True, check=False,
+                env={**os.environ, "HOME": str(self.root), "XDG_CONFIG_HOME": "",
+                     "PI_CODING_AGENT_DIR": "", "DOTFILES_LINK_CHOICE_FILE": "", **env})
+            if result.returncode:
+                return result
+        return result
 
     def test_unknown_argument_is_rejected(self):
         result = subprocess.run([str(self.root / "install.sh"), "minimal"],
@@ -88,7 +92,7 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("Usage:", result.stderr)
 
     def test_server_profile_runs_only_server_components(self):
-        for name in ("bash", "vim", "screen", "tmux", "zoxide", "zsh", "tool-configs"):
+        for name in ("bash", "vim", "screen", "tmux", "zoxide", "zsh", "tool-configs", "ai-configs"):
             (self.root / name).mkdir()
             installer = self.root / name / "install.sh"
             installer.write_text(f'#!/usr/bin/env bash\necho "{name}:$DOTFILES_PROFILE" >> "$INSTALL_LOG"\n')
@@ -102,14 +106,14 @@ class InstallerTests(unittest.TestCase):
         self.assertNotIn("── tool-configs/install.sh ──", self.tty_output)
 
     def test_full_profile_runs_zoxide_as_a_separate_component(self):
-        for name in ("bash", "zsh", "zoxide", "tool-configs", "bat", "opencode", "unlisted"):
+        for name in ("bash", "zsh", "zoxide", "tool-configs", "ai-configs", "bat", "opencode", "unlisted"):
             (self.root / name).mkdir()
             installer = self.root / name / "install.sh"
             installer.write_text(f'#!/usr/bin/env bash\necho "{name}:$DOTFILES_PROFILE" >> "$INSTALL_LOG"\n')
             installer.chmod(0o755)
 
-        for reply, expected in (("Y", ["bash:full", "zsh:full", "zoxide:full", "tool-configs:full"]),
-                                ("yynn", ["bash:full", "zsh:full"])):
+        for reply, expected in (("Y", ["bash:full", "zsh:full", "zoxide:full", "tool-configs:full", "ai-configs:full"]),
+                                ("yynnn", ["bash:full", "zsh:full"])):
             with self.subTest(reply=reply):
                 self.log.unlink(missing_ok=True)
                 self.assertEqual(self.run_with_tty([], reply), 0)
@@ -121,7 +125,7 @@ class InstallerTests(unittest.TestCase):
                     self.assertIn(heading, self.tty_output)
                     self.assertLess(self.tty_output.index(heading),
                                     self.tty_output.index(f"Installing \033[1m{component}/install.sh"))
-                if reply == "yynn":
+                if reply == "yynnn":
                     self.assertNotIn("── zoxide/install.sh ──", self.tty_output)
                     self.assertNotIn("── tool-configs/install.sh ──", self.tty_output)
                 self.assertNotIn("── bat/install.sh ──", self.tty_output)
@@ -136,12 +140,14 @@ class InstallerTests(unittest.TestCase):
             result = self.run_tool_configs_installer()
             self.assertEqual(result.returncode, 0, result.stderr)
 
-        component = self.root / "tool-configs"
+        component = self.root / "ai-configs"
         config_home = self.root / ".config"
         for source, destination in (
-            ("bat/config", config_home / "bat" / "config"),
-            ("rumdl/rumdl.toml", config_home / "rumdl" / "rumdl.toml"),
-            ("opencode/AGENTS.md", config_home / "opencode" / "AGENTS.md"),
+            (self.root / "tool-configs/bat/config", config_home / "bat" / "config"),
+            (self.root / "tool-configs/rumdl/rumdl.toml", config_home / "rumdl" / "rumdl.toml"),
+            ("AGENTS.md", self.root / ".pi/agent/AGENTS.md"),
+            ("AGENTS.md", self.root / ".omp/agent/AGENTS.md"),
+            ("AGENTS.md", config_home / "opencode" / "AGENTS.md"),
             ("pi/plan-mode/index.ts", self.root / ".pi/agent/extensions/plan-mode.ts"),
             ("pi/parallel-web.ts", self.root / ".pi/agent/extensions/parallel-web.ts"),
         ):
@@ -162,8 +168,8 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / ".gemini").exists())
 
     def test_antigravity_installs_review_defaults_and_instruction_link(self):
-        component = self.root / "tool-configs" / "antigravity"
-        shutil.copytree(REPO / "tool-configs" / "antigravity", component)
+        component = self.root / "ai-configs" / "antigravity"
+        shutil.copytree(REPO / "ai-configs" / "antigravity", component)
         env = {**os.environ, "HOME": str(self.root), "DOTFILES_LINK_CHOICE_FILE": ""}
 
         for _ in range(2):
@@ -184,7 +190,7 @@ class InstallerTests(unittest.TestCase):
         config_home = self.root / "custom config"
         opencode = config_home / "opencode"
         opencode.mkdir(parents=True)
-        shutil.copy2(REPO / "tool-configs" / "opencode" / "opencode.jsonc",
+        shutil.copy2(REPO / "ai-configs" / "opencode" / "opencode.jsonc",
                      opencode / "opencode.json")
 
         pi_agent_dir = self.root / "custom pi agent"
@@ -200,13 +206,13 @@ class InstallerTests(unittest.TestCase):
                                                  DOTFILES_LINK_CHOICE_FILE=str(choice))
         self.assertTrue((pi_agent_dir / "extensions/plan-mode.ts").is_symlink())
         self.assertEqual((pi_agent_dir / "extensions/parallel-web.ts").resolve(),
-                         self.root / "tool-configs/pi/parallel-web.ts")
+                         self.root / "ai-configs/pi/parallel-web.ts")
         self.assertTrue((pi_agent_dir / "keybindings.json").is_file())
         self.assertFalse((self.root / ".pi").exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(omp_config.is_symlink())
-        self.assertEqual(omp_config.read_bytes(), (REPO / "tool-configs/omp/config.yml").read_bytes())
+        self.assertEqual(omp_config.read_bytes(), (REPO / "ai-configs/omp/config.yml").read_bytes())
         self.assertEqual((pi_agent_dir / "config.yaml.backup").read_text(), local_settings)
         self.assertFalse((pi_agent_dir / "config.yml").exists())
         self.assertFalse((self.root / ".omp").exists())
@@ -253,13 +259,13 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue(destinations[1].is_symlink())
         self.assertTrue(destinations[2].is_symlink())
         self.assertEqual(destinations[3].read_bytes(),
-                         (self.root / "tool-configs" / "opencode" / "opencode.jsonc").read_bytes())
+                         (self.root / "ai-configs" / "opencode" / "opencode.jsonc").read_bytes())
         self.assertEqual(destinations[4].read_bytes(),
-                         (self.root / "tool-configs" / "opencode" / "cli.json").read_bytes())
+                         (self.root / "ai-configs" / "opencode" / "cli.json").read_bytes())
         self.assertEqual(destinations[5].read_bytes(),
-                         (self.root / "tool-configs" / "pi/keybindings.json").read_bytes())
+                         (self.root / "ai-configs" / "pi/keybindings.json").read_bytes())
         self.assertEqual(destinations[6].read_bytes(),
-                         (self.root / "tool-configs/omp/config.yml").read_bytes())
+                         (self.root / "ai-configs/omp/config.yml").read_bytes())
 
     def test_shell_installers_do_not_install_zoxide(self):
         commands = self.root / "commands"

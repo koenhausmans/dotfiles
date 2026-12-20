@@ -1,17 +1,20 @@
 # oh-my-pi (OMP)
 
-Select `tool-configs` and `themes` in `./install.sh`. For standalone setup, put
+Select `ai-configs` and `themes` in `./install.sh`. For standalone setup, put
 `omp` on `PATH`, then run these from the dotfiles root before launching OMP:
 
 ```sh
-./tool-configs/install.sh
+./ai-configs/install.sh
 ./themes/omp/install.sh
 ```
 
 The tool config installer can run without `omp`. It copies [`config.yml`](config.yml)
 to `~/.omp/agent/config.yml`; if only `config.yaml` exists there, it uses that file
-instead. Set `PI_CODING_AGENT_DIR` to use a different agent directory, and use the
-same value for both installers. The theme installer links Kanagawa Wave separately.
+instead. See [shared instructions and review commands](../README.md). To inspect
+the entry point in a fresh main session, run `omp render-system | grep -F 'caveman.instructions.md'`.
+
+Set `PI_CODING_AGENT_DIR` to use a different agent directory, and use the same
+value for both installers. The theme installer links Kanagawa Wave separately.
 If the theme is missing or invalid, OMP falls back to its built-in `dark` theme.
 See [OMP themes](../../themes/omp/README.md) to install and select the palette on
 an existing OMP setup.
