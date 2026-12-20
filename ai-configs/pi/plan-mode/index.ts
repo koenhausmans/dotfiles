@@ -9,7 +9,7 @@
  * - Optional model and thinking profile for planning
  * - Bash restricted to allowlisted read-only commands
  * - Extracts numbered plan steps from "Plan:" sections
- * - [DONE:n] markers to complete steps during execution
+ * - Plain-text checkmarks to complete steps during execution
  * - Progress tracking widget during execution
  */
 
@@ -25,6 +25,9 @@ const PLAN_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "questionnaire"];
 const NORMAL_MODE_TOOLS = ["read", "bash", "edit", "write"];
 const PLAN_MODE_DISABLED_TOOLS = new Set<string>(["edit", "write"]);
 const PLAN_MANAGED_TOOLS = new Set<string>([...PLAN_MODE_TOOLS, ...NORMAL_MODE_TOOLS]);
+const TODO_PENDING = "☐";
+const TODO_COMPLETE = "✓";
+const COMPLETION_INSTRUCTION = `After completing a step, write a plain-text line in the form "${TODO_COMPLETE} Step n complete", replacing n with the step number.`;
 
 interface PlanModeState {
 	enabled: boolean;
@@ -40,7 +43,7 @@ function isAssistantMessage(m: AgentMessage): m is AssistantMessage {
 }
 
 // Extract text content from an assistant message.
-// Includes thinking blocks: with reasoning-max models the [DONE:n] tags and
+// Includes thinking blocks: with reasoning-max models completion markers and
 // plan drafts usually land in thinking, not the visible text.
 function getTextContent(message: AssistantMessage): string {
 	return message.content
@@ -95,9 +98,9 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 			const lines = todoItems.map((item) => {
 				const text = item.text.length > 60 ? `${item.text.slice(0, 57)}...` : item.text;
 				if (item.completed) {
-					return ctx.ui.theme.fg("success", "☑ ") + ctx.ui.theme.fg("muted", ctx.ui.theme.strikethrough(text));
+					return `${TODO_COMPLETE} ${ctx.ui.theme.fg("muted", ctx.ui.theme.strikethrough(text))}`;
 				}
-				return `${ctx.ui.theme.fg("muted", "☐ ")}${text}`;
+				return `${TODO_PENDING} ${text}`;
 			});
 			ctx.ui.setWidget("plan-todos", lines);
 		} else {
@@ -206,7 +209,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 				ctx.ui.notify("No todos. Create a plan first with /plan", "info");
 				return;
 			}
-			const list = todoItems.map((item, i) => `${i + 1}. ${item.completed ? "✓" : "○"} ${item.text}`).join("\n");
+			const list = todoItems.map((item, i) => `${i + 1}. ${item.completed ? TODO_COMPLETE : TODO_PENDING} ${item.text}`).join("\n");
 			ctx.ui.notify(`Plan Progress:\n${list}`, "info");
 		},
 	});
@@ -298,7 +301,7 @@ Remaining steps:
 ${todoList}
 
 Execute each step in order.
-After completing a step, include a [DONE:n] tag in your response.`,
+${COMPLETION_INSTRUCTION}`,
 					display: false,
 				},
 			};
@@ -320,15 +323,15 @@ After completing a step, include a [DONE:n] tag in your response.`,
 	pi.on("agent_end", async (event, ctx) => {
 		// Check if execution is complete
 		if (executionMode && todoItems.length > 0) {
-			// Fallback: the model wrapped up without [DONE:n] tags ("All steps complete").
+			// Fallback: the model wrapped up without individual step markers.
 			const lastAssistant = [...event.messages].reverse().find(isAssistantMessage);
 			if (lastAssistant && allStepsComplete(getTextContent(lastAssistant))) {
 				for (const t of todoItems) t.completed = true;
 			}
 			if (todoItems.every((t) => t.completed)) {
-				const completedList = todoItems.map((t) => `~~${t.text}~~`).join("\n");
+				const completedList = todoItems.map((t, i) => `${i + 1}. ${TODO_COMPLETE} ~~${t.text}~~`).join("\n");
 				pi.sendMessage(
-					{ customType: "plan-complete", content: `**Plan Complete!** ✓\n\n${completedList}`, display: true },
+					{ customType: "plan-complete", content: `**Plan Complete!**\n\n${completedList}`, display: true },
 					// nextTurn: delivered with the next user prompt instead of triggering an
 					// extra (expensive, reasoning-max) LLM turn to acknowledge the card.
 					{ deliverAs: "nextTurn" },
@@ -356,7 +359,7 @@ After completing a step, include a [DONE:n] tag in your response.`,
 		persistState();
 
 		// Show plan steps and prompt for next action
-		const todoListText = todoItems.map((t, i) => `${i + 1}. ☐ ${t.text}`).join("\n");
+		const todoListText = todoItems.map((t, i) => `${i + 1}. ${TODO_PENDING} ${t.text}`).join("\n");
 		const planTodoListMessage = {
 			customType: "plan-todo-list",
 			content: `**Plan Steps (${todoItems.length}):**\n\n${todoListText}`,
@@ -384,7 +387,7 @@ Remaining steps:
 ${remainingList}
 
 Start with: ${firstTodoItem.text}
-After completing a step, include a [DONE:n] tag in your response.`;
+${COMPLETION_INSTRUCTION}`;
 			pi.sendMessage(planTodoListMessage, { deliverAs: "followUp" });
 			pi.sendMessage(
 				{ customType: "plan-mode-execute", content: execMessage, display: true },
@@ -416,7 +419,7 @@ After completing a step, include a [DONE:n] tag in your response.`;
 		implementationProfile = state?.implementationProfile;
 
 		// On resume: re-scan messages to rebuild completion state
-		// Only scan messages AFTER the last "plan-mode-execute" to avoid picking up [DONE:n] from previous plans
+		// Only scan messages after the last "plan-mode-execute" to ignore markers from previous plans.
 		const isResume = planModeEntry !== undefined;
 		if (isResume && executionMode && todoItems.length > 0) {
 			// Find the index of the last plan-mode-execute entry (marks when current execution started)

@@ -22,6 +22,8 @@ upstream extension manually.
   The `PLAN ›` label beside the prompt is display-only.
 - **`/thinking`** opens Pi’s thinking-level picker.
 - Choose **Execute the plan** to approve the plan and start implementation.
+- The plan lists use `☐` for pending steps and `✓` for completed steps.
+  Use **`/todos`** to check progress. The agent reports completion as `✓ Step 1 complete`.
 
 Without a planning profile, planning uses the current model with `high` thinking where supported. Pi
 restores your previous model and thinking level when you leave plan mode,
