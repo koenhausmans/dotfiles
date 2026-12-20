@@ -21,6 +21,12 @@ if [[ $omp != "$pi" ]]; then
     link_files "$BASEDIR/AGENTS.md" "$omp/AGENTS.md"
 fi
 
+for name in settings.json plan-mode.json; do
+    if [[ ! -e $pi/$name && ! -L $pi/$name ]]; then
+        copy_files "$BASEDIR/pi/$name" "$pi/$name"
+    fi
+done
+
 config="$opencode/opencode.jsonc"
 if [[ ! -e $config && ! -L $config ]] && [[ -e $opencode/opencode.json || -L $opencode/opencode.json ]]; then
     config="$opencode/opencode.json"

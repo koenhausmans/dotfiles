@@ -5,7 +5,15 @@ configuration. If Pi is already installed, run `./ai-configs/install.sh`.
 The installer links the plan-mode and web extensions and copies `keybindings.json` to
 `~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
 
-The installer does not change settings, credentials, or sessions. If you keep an
+The installer copies each model profile to the agent directory only if its file is missing:
+
+| File | GitHub Copilot model | Thinking level |
+| --- | --- | --- |
+| [`settings.json`](settings.json) (new sessions) | `gpt-6.2-sol` | `high` |
+| [`plan-mode.json`](plan-mode.json) (planning) | `gpt-6.2-astra` | `medium` |
+
+Edit the installed copies to customize them. Reinstalling does not merge or
+overwrite either file. Credentials and sessions are untouched. If you keep an
 existing keybindings file, add `"app.thinking.cycle": []` or bind that action
 to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the
 upstream extension manually.
@@ -15,10 +23,10 @@ upstream extension manually.
 - **`/thinking`** opens Pi’s thinking-level picker.
 - Choose **Execute the plan** to approve the plan and start implementation.
 
-Planning uses the current model with `high` thinking where supported. Pi
+Without a planning profile, planning uses the current model with `high` thinking where supported. Pi
 restores your previous model and thinking level when you leave plan mode,
 including when you approve a plan or leave a resumed planning session.
-To override the planning defaults, create `plan-mode.json` in the agent directory:
+Use these fields in the agent directory’s `plan-mode.json`:
 
 ```json
 {
