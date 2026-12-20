@@ -55,6 +55,11 @@ if status is-interactive
         end
         fzf --fish | source
     end
+
+    function cdi
+        set -l dir (find . -mindepth 1 -type d -print0 | fzf --read0 --print0 --no-multi --query="$argv" | string split0)
+        and cd -- "$dir"
+    end
 end
 
 # Local overrides live outside the repository and load after these settings.

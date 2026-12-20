@@ -5,6 +5,8 @@
 [zoxide](../zoxide/README.md) when available; install it through the separate
 `zoxide` component offered by the top-level installer. Zoxide initializes after
 `compinit` and fzf for completion support.
+Use [`cdi [query]`](../zoxide/README.md#local-directory-picker) to browse local subdirectories.
+
 Existing plugin checkouts are updated only when they are clean Git roots with
 the expected `origin` and an `origin`-tracking branch; updates use fast-forward-only pulls.
 Keep custom checkouts outside these managed paths. If validation or updating

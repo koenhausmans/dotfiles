@@ -1,5 +1,7 @@
 # Fish configuration
 
+Use [`cdi [query]`](../zoxide/README.md#local-directory-picker) to browse local subdirectories.
+
 The interactive prompt shows the current directory, command status, and Git
 branch/state. It uses an ASCII form for `TERM=linux` or `TERM=dumb`, or when
 `fish_prompt_ascii=1` is set in `~/.config/fish/config.local.fish` (or the

@@ -19,6 +19,12 @@ zoxide query --list Downloads # list matching paths
 `z -e` and other `z.sh` flags are not retained. Use `zoxide query` for path
 lookups. Matching and ranking can differ from `z.sh`.
 
+## Local directory picker
+
+In Bash, Zsh, and Fish, run `cdi` to pick a subdirectory beneath the current
+directory with fzf. Run `cdi api client` to start with `api client` in the search
+box. `cdi` uses the filesystem and works without zoxide history.
+
 ## History and local settings
 
 Installation imports nonempty `~/.z` history once, merging into any existing

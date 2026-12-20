@@ -393,6 +393,12 @@ if [[ -z ${FZF_CTRL_T_OPTS+x} ]] && { whence -p bat > /dev/null || whence -p bat
 fi
 [[ -t 0 ]] && whence -p fzf > /dev/null && source <(fzf --zsh)
 
+cdi() {
+    local dir
+    dir=$(find . -mindepth 1 -type d -print0 | fzf --read0 --print0 --no-multi --query="$*") || return
+    cd -- "${dir%$'\0'}"
+}
+
 
 ##
 ## Allow for machine-specific local changes

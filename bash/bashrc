@@ -200,6 +200,12 @@ if [[ $- == *i* ]] && command -v fzf > /dev/null; then
     eval "$(fzf --bash)"
 fi
 
+cdi() {
+    local dir
+    IFS= read -r -d '' dir < <(find . -mindepth 1 -type d -print0 | fzf --read0 --print0 --no-multi --query="$*") || return
+    cd -- "$dir"
+}
+
 ### ---------------------------------------------------------------------------
 ### Load machine-specific config files
 ### ---------------------------------------------------------------------------
