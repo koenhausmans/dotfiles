@@ -21,17 +21,18 @@ upstream extension manually.
 - **Shift+Tab** or **`/plan`** toggles plan mode without executing anything.
   The `PLAN ›` label beside the prompt is display-only.
 - **`/thinking`** opens Pi’s thinking-level picker.
-- After each completed plan or revision, choose **Exit plan mode and execute**
-  to approve it. **Keep planning** or **Esc** returns to the prompt so you can
-  ask questions or request changes. Run **`/plan execute`** to approve the latest
-  completed plan later.
+- After each completed plan or revision, Pi returns to `PLAN ›` without a menu.
+  Ask questions or request changes there.
+- To execute, leave plan mode with **Shift+Tab** or **`/plan`**, then type
+  **`execute the plan`** or run **`/plan execute`**. Both use the latest completed
+  plan and track progress. Switching modes alone does not start work.
 - The plan lists use `☐` for pending steps and `✓` for completed steps.
   Use **`/todos`** to check progress. Completion lines show only a `✓` followed
   by the step text.
 
 Without a planning profile, planning uses the current model with `high` thinking where supported. Pi
 restores your previous model and thinking level when you leave plan mode,
-including when you approve a plan or leave a resumed planning session.
+including when you leave a resumed planning session.
 Use these fields in the agent directory’s `plan-mode.json`:
 
 ```json

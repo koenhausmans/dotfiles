@@ -5,7 +5,7 @@
  * Planning disables built-in write tools but is not a security sandbox.
  *
  * Features:
- * - /plan or Shift+Tab to toggle; /plan execute to approve the latest plan
+ * - /plan or Shift+Tab to toggle; execution is requested separately
  * - Optional model and thinking profile for planning
  * - Bash restricted to allowlisted read-only commands
  * - Extracts numbered plan steps from "Plan:" sections
@@ -27,6 +27,7 @@ const NORMAL_MODE_TOOLS = ["read", "bash", "edit", "write"];
 const PLAN_MODE_DISABLED_TOOLS = new Set<string>(["edit", "write"]);
 const PLAN_MANAGED_TOOLS = new Set<string>([...PLAN_MODE_TOOLS, ...NORMAL_MODE_TOOLS]);
 const TODO_PENDING = "☐";
+const EXECUTE_REQUEST = "execute the plan";
 const COMPLETION_INSTRUCTION = `After completing a step, write "${TODO_COMPLETE} " followed by its exact text from the list, without the number or any completion label.`;
 
 interface PlanModeState {
@@ -195,53 +196,29 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 				ctx.ui.notify("Plan mode enabled. Built-in write tools disabled.");
 			}
 			executionMode = false;
-			todoItems = [];
 			updateStatus(ctx);
 			persistState();
-		} finally {
-			switchingMode = false;
-		}
-	}
-
-	async function executePlan(ctx: ExtensionContext): Promise<void> {
-		if (switchingMode || !ctx.isIdle()) {
-			ctx.ui.notify("Wait until Pi is idle to execute the plan.", "warning");
-			return;
-		}
-		if (!planModeEnabled || todoItems.length === 0) {
-			ctx.ui.notify("No completed plan to execute in plan mode.", "info");
-			return;
-		}
-
-		switchingMode = true;
-		try {
-			if (!(await leavePlanMode(ctx))) return;
-			executionMode = true;
-			updateStatus(ctx);
-			persistState();
-
-			const todoList = todoItems.map((t) => `${t.step}. ${TODO_PENDING} ${t.text}`).join("\n");
-			pi.sendMessage({
-				customType: "plan-todo-list",
-				content: `**Plan Steps (${todoItems.length}):**\n\n${todoList}`,
-				display: true,
-			}, { triggerTurn: false });
-			pi.sendMessage({
-				customType: "plan-mode-execute",
-				content: `Execute the approved plan in order, starting with step 1.\n${COMPLETION_INSTRUCTION}`,
-				display: true,
-			}, { triggerTurn: true });
 		} finally {
 			switchingMode = false;
 		}
 	}
 
 	pi.registerCommand("plan", {
-		description: "Toggle plan mode or use /plan execute to approve the latest plan",
+		description: "Toggle plan mode or use /plan execute from normal mode",
 		handler: async (args, ctx) => {
 			switch (args.trim()) {
 				case "": return togglePlanMode(ctx);
-				case "execute": return executePlan(ctx);
+				case "execute":
+					if (switchingMode || !ctx.isIdle()) {
+						ctx.ui.notify("Wait until Pi is idle to execute the plan.", "warning");
+					} else if (planModeEnabled) {
+						ctx.ui.notify("Exit plan mode with Shift+Tab or /plan before executing.", "info");
+					} else if (todoItems.length === 0) {
+						ctx.ui.notify("No completed plan to execute.", "info");
+					} else {
+						pi.sendUserMessage(EXECUTE_REQUEST);
+					}
+					break;
 				default: ctx.ui.notify("Usage: /plan or /plan execute", "warning");
 			}
 		},
@@ -277,15 +254,14 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		}
 	});
 
-	// Filter out stale plan mode context when not in plan mode
+	// Keep instructions only while their mode is active.
 	pi.on("context", async (event) => {
-		if (planModeEnabled) return;
-
 		return {
 			messages: event.messages.filter((m) => {
 				const msg = m as AgentMessage & { customType?: string };
-				if (msg.customType === "plan-mode-context") return false;
-				if (msg.role !== "user") return true;
+				if (msg.customType === "plan-execution-context") return executionMode;
+				if (msg.customType === "plan-mode-context") return planModeEnabled;
+				if (planModeEnabled || msg.role !== "user") return true;
 
 				const content = msg.content;
 				if (typeof content === "string") {
@@ -304,7 +280,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	// Inject plan/execution context before a user prompt. Runs started by custom messages, such as
 	// background task notifications, skip it: the context from the last prompt is still in the
 	// conversation, and adding it again on every notification would only repeat it.
-	pi.on("before_agent_start", async (event) => {
+	pi.on("before_agent_start", async (event, ctx) => {
 		if (event.messageType !== "user") return;
 
 		if (planModeEnabled) {
@@ -331,6 +307,13 @@ Do NOT attempt to make changes - just describe what you would do.`,
 					display: false,
 				},
 			};
+		}
+
+		const request = event.prompt.trim().toLowerCase().replace(/[.!]$/, "");
+		if (!executionMode && todoItems.length > 0 && request === EXECUTE_REQUEST) {
+			executionMode = true;
+			updateStatus(ctx);
+			persistState();
 		}
 
 		if (executionMode && todoItems.length > 0) {
@@ -363,8 +346,8 @@ ${COMPLETION_INSTRUCTION}`,
 		persistState();
 	});
 
-	// Capture only the current low-level run's final reply. Wait to prompt until
-	// retries and queued follow-ups have finished.
+	// Capture the current run's last reply. Save the plan after retries and
+	// queued follow-ups have finished.
 	pi.on("agent_end", async (event, ctx) => {
 		const lastAssistant = event.messages.findLast(isAssistantMessage);
 		finishedPlanningReply = planModeEnabled ? lastAssistant : undefined;
@@ -402,53 +385,27 @@ ${COMPLETION_INSTRUCTION}`,
 
 		todoItems = extracted;
 		persistState();
-		if (!ctx.hasUI) return;
-
-		const execute = "Exit plan mode and execute";
-		const choice = await ctx.ui.select("Plan ready — what next?", ["Keep planning", execute]);
-		if (choice === execute && todoItems === extracted) await executePlan(ctx);
 	});
 
 	// Restore state on session start/resume
 	pi.on("session_start", async (_event, ctx) => {
-		const entries = ctx.sessionManager.getEntries();
-
-		// Restore persisted state
-		const planModeEntry = entries
-			.filter((e: { type: string; customType?: string }) => e.type === "custom" && e.customType === "plan-mode")
-			.pop() as { data?: PlanModeState } | undefined;
-
-		const state = planModeEntry?.data;
+		const entries = ctx.sessionManager.getBranch();
+		const stateIndex = entries.findLastIndex((entry) => entry.type === "custom" && entry.customType === "plan-mode");
+		const planModeEntry = entries[stateIndex];
+		const state = planModeEntry?.type === "custom" ? planModeEntry.data as PlanModeState | undefined : undefined;
 		planModeEnabled = state?.enabled ?? (pi.getFlag("plan") === true);
 		todoItems = state?.todos ?? [];
 		executionMode = state?.executing ?? false;
 		toolsBeforePlanMode = state?.toolsBeforePlanMode;
 		implementationProfile = state?.implementationProfile;
 
-		// On resume: re-scan messages to rebuild completion state
-		// Only scan messages after the last "plan-mode-execute" to ignore markers from previous plans.
-		const isResume = planModeEntry !== undefined;
-		if (isResume && executionMode && todoItems.length > 0) {
-			// Find the index of the last plan-mode-execute entry (marks when current execution started)
-			let executeIndex = -1;
-			for (let i = entries.length - 1; i >= 0; i--) {
-				const entry = entries[i] as { type: string; customType?: string };
-				if (entry.customType === "plan-mode-execute") {
-					executeIndex = i;
-					break;
+		// Recover progress if a reply was saved before its progress snapshot.
+		if (executionMode && todoItems.length > 0) {
+			for (const entry of entries.slice(stateIndex + 1)) {
+				if (entry.type === "message" && isAssistantMessage(entry.message)) {
+					markCompletedSteps(getTextContent(entry.message), todoItems);
 				}
 			}
-
-			// Only scan messages after the execute marker
-			const messages: AssistantMessage[] = [];
-			for (let i = executeIndex + 1; i < entries.length; i++) {
-				const entry = entries[i];
-				if (entry.type === "message" && "message" in entry && isAssistantMessage(entry.message as AgentMessage)) {
-					messages.push(entry.message as AssistantMessage);
-				}
-			}
-			const allText = messages.map(getTextContent).join("\n");
-			markCompletedSteps(allText, todoItems);
 		}
 
 		if (planModeEnabled) {
