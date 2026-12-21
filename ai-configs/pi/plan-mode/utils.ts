@@ -127,6 +127,12 @@ export function extractTodoItems(message: string): TodoItem[] {
 	return items;
 }
 
+export const TODO_COMPLETE = "✓";
+
+export function formatCompletedStep(text: string): string {
+	return `${TODO_COMPLETE} ${text}`;
+}
+
 export function extractDoneSteps(message: string): number[] {
 	const steps: number[] = [];
 	// Canonical and bracket variants: [DONE:1], [DONE: 1], [DONE 1], [Done:1]
@@ -146,9 +152,18 @@ export function extractDoneSteps(message: string): number[] {
 }
 
 export function markCompletedSteps(text: string, items: TodoItem[]): number {
-	const doneSteps = extractDoneSteps(text);
 	let marked = 0;
-	for (const step of doneSteps) {
+	const otherLines = text.split("\n").filter((line) => {
+		const item = items.find((t) => formatCompletedStep(t.text) === line.trim());
+		if (!item) return true;
+		if (!item.completed) {
+			item.completed = true;
+			marked++;
+		}
+		// A title can contain text that looks like a legacy completion marker.
+		return false;
+	});
+	for (const step of extractDoneSteps(otherLines.join("\n"))) {
 		const item = items.find((t) => t.step === step && !t.completed);
 		if (item) {
 			item.completed = true;
@@ -158,11 +173,13 @@ export function markCompletedSteps(text: string, items: TodoItem[]): number {
 	return marked;
 }
 
-// Whole-plan completion phrasing, used as a fallback when the model summarizes
-// without [DONE:n] tags. Only consulted on the run's final message (agent_end).
-export function allStepsComplete(message: string): boolean {
+// Only consulted on the final message. A checked title is not a whole-plan summary.
+export function allStepsComplete(message: string, items: TodoItem[]): boolean {
+	const summary = message.split("\n")
+		.filter((line) => !items.some((item) => formatCompletedStep(item.text) === line.trim()))
+		.join("\n");
 	return (
-		/(?:all|every)\s+steps?\s+(?:are|is\s+)?(?:done|complete|completed|finished)/i.test(message) ||
-		/\b(?:the\s+)?plan\s+(?:is\s+)?(?:complete|completed|done)\b/i.test(message)
+		/(?:all|every)\s+steps?\s+(?:are|is\s+)?(?:done|complete|completed|finished)/i.test(summary) ||
+		/\b(?:the\s+)?plan\s+(?:is\s+)?(?:complete|completed|done)\b/i.test(summary)
 	);
 }

@@ -16,9 +16,10 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { PlanEditor } from "./editor.ts";
 import { captureProfile, readPlanningProfile, selectProfileModel, type ModelProfile } from "./profile.ts";
-import { allStepsComplete, extractTodoItems, isSafeCommand, markCompletedSteps, type TodoItem } from "./utils.ts";
+import { allStepsComplete, extractTodoItems, formatCompletedStep, isSafeCommand, markCompletedSteps, TODO_COMPLETE, type TodoItem } from "./utils.ts";
 
 // Tools
 const PLAN_MODE_TOOLS = ["read", "bash", "grep", "find", "ls", "questionnaire"];
@@ -26,8 +27,7 @@ const NORMAL_MODE_TOOLS = ["read", "bash", "edit", "write"];
 const PLAN_MODE_DISABLED_TOOLS = new Set<string>(["edit", "write"]);
 const PLAN_MANAGED_TOOLS = new Set<string>([...PLAN_MODE_TOOLS, ...NORMAL_MODE_TOOLS]);
 const TODO_PENDING = "☐";
-const TODO_COMPLETE = "✓";
-const COMPLETION_INSTRUCTION = `After completing a step, write a plain-text line in the form "${TODO_COMPLETE} Step n complete", replacing n with the step number.`;
+const COMPLETION_INSTRUCTION = `After completing a step, write "${TODO_COMPLETE} " followed by its exact text from the list, without the number or any completion label.`;
 
 interface PlanModeState {
 	enabled: boolean;
@@ -64,6 +64,13 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorComponent"]>>;
 	let planEditor: EditorFactory | undefined;
 	let previousEditor: EditorFactory | undefined;
+
+	pi.registerMessageRenderer("plan-complete", (message, { outputPad }) => {
+		if (typeof message.content === "string" && message.content.startsWith(`${TODO_COMPLETE} `)) {
+			return new Text(message.content, outputPad, 0);
+		}
+		return undefined;
+	});
 
 	pi.registerFlag("plan", {
 		description: "Start in plan mode (read-only exploration)",
@@ -365,13 +372,13 @@ ${COMPLETION_INSTRUCTION}`,
 		// Check if execution is complete
 		if (executionMode && todoItems.length > 0) {
 			// Fallback: the model wrapped up without individual step markers.
-			if (lastAssistant && allStepsComplete(getTextContent(lastAssistant))) {
+			if (lastAssistant && allStepsComplete(getTextContent(lastAssistant), todoItems)) {
 				for (const t of todoItems) t.completed = true;
 			}
 			if (todoItems.every((t) => t.completed)) {
-				const completedList = todoItems.map((t, i) => `${i + 1}. ${TODO_COMPLETE} ~~${t.text}~~`).join("\n");
+				const completedList = todoItems.map((t) => formatCompletedStep(t.text)).join("\n");
 				pi.sendMessage(
-					{ customType: "plan-complete", content: `**Plan Complete!**\n\n${completedList}`, display: true },
+					{ customType: "plan-complete", content: completedList, display: true },
 					// nextTurn: delivered with the next user prompt instead of triggering an
 					// extra (expensive, reasoning-max) LLM turn to acknowledge the card.
 					{ deliverAs: "nextTurn" },

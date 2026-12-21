@@ -26,7 +26,8 @@ upstream extension manually.
   ask questions or request changes. Run **`/plan execute`** to approve the latest
   completed plan later.
 - The plan lists use `☐` for pending steps and `✓` for completed steps.
-  Use **`/todos`** to check progress. The agent reports completion as `✓ Step 1 complete`.
+  Use **`/todos`** to check progress. Completion lines show only a `✓` followed
+  by the step text.
 
 Without a planning profile, planning uses the current model with `high` thinking where supported. Pi
 restores your previous model and thinking level when you leave plan mode,
