@@ -18,7 +18,7 @@ the whole file, not just individual settings.
 
 1. Start `agy` in a repo outside this checkout and sign in. Select a Gemini
    model with `/model`; the CLI remembers your choice.
-2. Check that `/skills` lists `keep-it-simple` from `~/.agents/skills/`. Ask the
+2. Check that `/skills` lists `grilling` from `~/.agents/skills/`. Ask the
    agent to summarize its global credential-handling rules to check the shared
    instruction include.
 3. Ask for a small test edit and confirm `agy` shows a diff before writing.
