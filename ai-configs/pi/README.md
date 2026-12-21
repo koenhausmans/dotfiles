@@ -46,6 +46,13 @@ All fields are optional. Omitted provider and model fields use the current
 provider and model ID. If the requested model is unavailable, Pi warns and
 keeps the active model.
 
+## Paste screenshots on WSLg
+
+Install `wl-clipboard` in Ubuntu (`sudo apt install wl-clipboard`). Take a snip
+with `Win+Shift+S`, then press **Alt+V** in Pi. Pi inserts a temporary PNG path
+in the prompt. Ask Pi to read the screenshot when you send the prompt. This
+works in both normal and plan mode without a separate extension.
+
 ## Web search
 
 Pi connects to [Parallel MCP](https://docs.parallel.ai/integrations/mcp/quickstart)
