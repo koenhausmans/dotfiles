@@ -18,10 +18,13 @@ existing keybindings file, add `"app.thinking.cycle": []` or bind that action
 to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the
 upstream extension manually.
 
-- **Shift+Tab** or **`/plan`** switches between planning and implementation.
+- **Shift+Tab** or **`/plan`** toggles plan mode without executing anything.
   The `PLAN ›` label beside the prompt is display-only.
 - **`/thinking`** opens Pi’s thinking-level picker.
-- Choose **Execute the plan** to approve the plan and start implementation.
+- After each completed plan or revision, choose **Exit plan mode and execute**
+  to approve it. **Keep planning** or **Esc** returns to the prompt so you can
+  ask questions or request changes. Run **`/plan execute`** to approve the latest
+  completed plan later.
 - The plan lists use `☐` for pending steps and `✓` for completed steps.
   Use **`/todos`** to check progress. The agent reports completion as `✓ Step 1 complete`.
 

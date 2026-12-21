@@ -106,49 +106,23 @@ export interface TodoItem {
 	completed: boolean;
 }
 
-export function cleanStepText(text: string): string {
-	let cleaned = text
-		.replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1") // Remove bold/italic
-		.replace(/`([^`]+)`/g, "$1") // Remove code
-		.replace(
-			/^(Use|Run|Execute|Create|Write|Read|Check|Verify|Update|Modify|Add|Remove|Delete|Install)\s+(the\s+)?/i,
-			"",
-		)
-		.replace(/\s+/g, " ")
-		.trim();
-
-	if (cleaned.length > 0) {
-		cleaned = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-	}
-	// Keep full text: the exec message and widget display need the whole step.
-	// The widget truncates for display (see updateStatus in index.ts).
-	return cleaned;
-}
-
 export function extractTodoItems(message: string): TodoItem[] {
-	const items: TodoItem[] = [];
-	// Take the LAST "Plan:" section: since getTextContent includes thinking blocks,
-	// a draft in the reasoning block can precede the user-visible plan in the text
-	// block — the text block comes last in content order.
-	const headers = [...message.matchAll(/\*{0,2}Plan:\*{0,2}\s*\n/gi)];
-	if (headers.length === 0) return items;
-	const lastHeader = headers[headers.length - 1];
-	const planSection = message.slice((lastHeader.index ?? 0) + lastHeader[0].length);
-	// Full-line capture: step titles may contain bold/italic/backticks ("1. **Step** \`x\` …").
-	// cleanStepText strips the markdown; / and - items are still skipped below.
-	const numberedPattern = /^\s*(\d+)[.)]\s+(.+)$/gm;
+	// A plan shown as a code example is not a plan to approve.
+	const lines = message.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*\r?$/gm, "").split(/\r?\n/);
+	const header = lines.findLastIndex((line) => /^ {0,3}(?:#{1,6}[ \t]+)?(?:Plan:?|\*\*Plan:?\*\*:?) *$/i.test(line));
+	if (header === -1) return [];
 
-	for (const match of planSection.matchAll(numberedPattern)) {
-		const text = match[2]
-			.trim()
-			.replace(/\*{1,2}$/, "")
-			.trim();
-		if (text.length > 5 && !text.startsWith("/") && !text.startsWith("-")) {
-			const cleaned = cleanStepText(text);
-			if (cleaned.length > 3) {
-				items.push({ step: items.length + 1, text: cleaned, completed: false });
-			}
-		}
+	const items: TodoItem[] = [];
+	let indent: number | undefined;
+	for (const line of lines.slice(header + 1)) {
+		if (!line.trim()) continue;
+		const width = line.length - line.trimStart().length;
+		if (indent !== undefined && width > indent) continue; // Nested details, not new steps.
+		const match = /^ {0,3}\d+[.)][ \t]+(\S.*)$/.exec(line);
+		if (!match || (indent !== undefined && width < indent)) break;
+		indent = width;
+		const text = match[1].trim().replace(/\*{1,2}([^*]+)\*{1,2}|`([^`]+)`/g, (_match, emphasis, code) => emphasis ?? code);
+		items.push({ step: items.length + 1, text, completed: false });
 	}
 	return items;
 }

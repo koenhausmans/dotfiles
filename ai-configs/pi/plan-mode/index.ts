@@ -5,7 +5,7 @@
  * Planning disables built-in write tools but is not a security sandbox.
  *
  * Features:
- * - /plan command or Shift+Tab to toggle
+ * - /plan or Shift+Tab to toggle; /plan execute to approve the latest plan
  * - Optional model and thinking profile for planning
  * - Bash restricted to allowlisted read-only commands
  * - Extracts numbered plan steps from "Plan:" sections
@@ -42,9 +42,7 @@ function isAssistantMessage(m: AgentMessage): m is AssistantMessage {
 	return m.role === "assistant" && Array.isArray(m.content);
 }
 
-// Extract text content from an assistant message.
-// Includes thinking blocks: with reasoning-max models completion markers and
-// plan drafts usually land in thinking, not the visible text.
+// Execution markers can appear in thinking blocks as well as visible text.
 function getTextContent(message: AssistantMessage): string {
 	return message.content
 		.map((block) => {
@@ -59,6 +57,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	let planModeEnabled = false;
 	let executionMode = false;
 	let todoItems: TodoItem[] = [];
+	let finishedPlanningReply: AssistantMessage | undefined;
 	let toolsBeforePlanMode: string[] | undefined;
 	let implementationProfile: ModelProfile | undefined;
 	let switchingMode = false;
@@ -197,9 +196,48 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		}
 	}
 
+	async function executePlan(ctx: ExtensionContext): Promise<void> {
+		if (switchingMode || !ctx.isIdle()) {
+			ctx.ui.notify("Wait until Pi is idle to execute the plan.", "warning");
+			return;
+		}
+		if (!planModeEnabled || todoItems.length === 0) {
+			ctx.ui.notify("No completed plan to execute in plan mode.", "info");
+			return;
+		}
+
+		switchingMode = true;
+		try {
+			if (!(await leavePlanMode(ctx))) return;
+			executionMode = true;
+			updateStatus(ctx);
+			persistState();
+
+			const todoList = todoItems.map((t) => `${t.step}. ${TODO_PENDING} ${t.text}`).join("\n");
+			pi.sendMessage({
+				customType: "plan-todo-list",
+				content: `**Plan Steps (${todoItems.length}):**\n\n${todoList}`,
+				display: true,
+			}, { triggerTurn: false });
+			pi.sendMessage({
+				customType: "plan-mode-execute",
+				content: `Execute the approved plan in order, starting with step 1.\n${COMPLETION_INSTRUCTION}`,
+				display: true,
+			}, { triggerTurn: true });
+		} finally {
+			switchingMode = false;
+		}
+	}
+
 	pi.registerCommand("plan", {
-		description: "Toggle plan mode (read-only exploration)",
-		handler: async (_args, ctx) => togglePlanMode(ctx),
+		description: "Toggle plan mode or use /plan execute to approve the latest plan",
+		handler: async (args, ctx) => {
+			switch (args.trim()) {
+				case "": return togglePlanMode(ctx);
+				case "execute": return executePlan(ctx);
+				default: ctx.ui.notify("Usage: /plan or /plan execute", "warning");
+			}
+		},
 	});
 
 	pi.registerCommand("todos", {
@@ -274,9 +312,8 @@ Restrictions:
 - Other currently active tools remain available
 - Bash is restricted to an allowlist of read-only commands
 
-Ask clarifying questions when requirements are unclear.
-
-Create a detailed numbered plan under a "Plan:" header:
+Answer ordinary questions directly. Ask clarifying questions when requirements are unclear.
+Only use a "Plan:" header when presenting a complete plan or revision. Put all numbered steps in the visible reply, one step per line:
 
 Plan:
 1. First step description
@@ -319,12 +356,15 @@ ${COMPLETION_INSTRUCTION}`,
 		persistState();
 	});
 
-	// Handle plan completion and plan mode UI
+	// Capture only the current low-level run's final reply. Wait to prompt until
+	// retries and queued follow-ups have finished.
 	pi.on("agent_end", async (event, ctx) => {
+		const lastAssistant = event.messages.findLast(isAssistantMessage);
+		finishedPlanningReply = planModeEnabled ? lastAssistant : undefined;
+
 		// Check if execution is complete
 		if (executionMode && todoItems.length > 0) {
 			// Fallback: the model wrapped up without individual step markers.
-			const lastAssistant = [...event.messages].reverse().find(isAssistantMessage);
 			if (lastAssistant && allStepsComplete(getTextContent(lastAssistant))) {
 				for (const t of todoItems) t.completed = true;
 			}
@@ -341,65 +381,25 @@ ${COMPLETION_INSTRUCTION}`,
 				updateStatus(ctx);
 				persistState(); // Save cleared state so resume doesn't restore old execution mode
 			}
-			return;
 		}
+	});
 
-		if (!planModeEnabled || !ctx.hasUI) return;
+	pi.on("agent_settled", async (event, ctx) => {
+		const reply = finishedPlanningReply;
+		finishedPlanningReply = undefined;
+		if (!planModeEnabled || event.aborted || reply?.stopReason !== "stop") return;
 
-		// Extract todos from last assistant message
-		const lastAssistant = [...event.messages].reverse().find(isAssistantMessage);
-		if (lastAssistant) {
-			const extracted = extractTodoItems(getTextContent(lastAssistant));
-			if (extracted.length > 0) {
-				todoItems = extracted;
-			}
-		}
+		const visibleText = reply.content.flatMap((block) => block.type === "text" ? [block.text] : []).join("\n");
+		const extracted = extractTodoItems(visibleText);
+		if (extracted.length === 0) return;
 
-		if (todoItems.length === 0) return;
+		todoItems = extracted;
 		persistState();
+		if (!ctx.hasUI) return;
 
-		// Show plan steps and prompt for next action
-		const todoListText = todoItems.map((t, i) => `${i + 1}. ${TODO_PENDING} ${t.text}`).join("\n");
-		const planTodoListMessage = {
-			customType: "plan-todo-list",
-			content: `**Plan Steps (${todoItems.length}):**\n\n${todoListText}`,
-			display: true,
-		};
-
-		const choice = await ctx.ui.select("Plan mode - what next?", [
-			"Execute the plan (track progress)",
-			"Stay in plan mode",
-			"Refine the plan",
-		]);
-
-		if (choice?.startsWith("Execute")) {
-			const firstTodoItem = todoItems[0];
-			if (!firstTodoItem || !(await leavePlanMode(ctx))) return;
-
-			executionMode = true;
-			updateStatus(ctx);
-			persistState();
-
-			const remainingList = todoItems.map((t) => `${t.step}. ${t.text}`).join("\n");
-			const execMessage = `Execute the plan.
-
-Remaining steps:
-${remainingList}
-
-Start with: ${firstTodoItem.text}
-${COMPLETION_INSTRUCTION}`;
-			pi.sendMessage(planTodoListMessage, { deliverAs: "followUp" });
-			pi.sendMessage(
-				{ customType: "plan-mode-execute", content: execMessage, display: true },
-				{ triggerTurn: true, deliverAs: "followUp" },
-			);
-		} else if (choice === "Refine the plan") {
-			const refinement = await ctx.ui.editor("Refine the plan:", "");
-			if (refinement?.trim()) {
-				pi.sendMessage(planTodoListMessage, { deliverAs: "followUp" });
-				pi.sendUserMessage(refinement.trim(), { deliverAs: "followUp" });
-			}
-		}
+		const execute = "Exit plan mode and execute";
+		const choice = await ctx.ui.select("Plan ready — what next?", ["Keep planning", execute]);
+		if (choice === execute && todoItems === extracted) await executePlan(ctx);
 	});
 
 	// Restore state on session start/resume
