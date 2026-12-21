@@ -13,10 +13,12 @@
  * - Progress tracking widget during execution
  */
 
+import { writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import { Text, truncateToWidth } from "@earendil-works/pi-tui";
 import { PlanEditor } from "./editor.ts";
 import { captureProfile, readPlanningProfile, selectProfileModel, type ModelProfile } from "./profile.ts";
 import { allStepsComplete, extractTodoItems, formatCompletedStep, isSafeCommand, markCompletedSteps, TODO_COMPLETE, type TodoItem } from "./utils.ts";
@@ -100,18 +102,21 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 			ctx.ui.setStatus("plan-mode", undefined);
 		}
 
-		// Widget showing todo list
-		if (executionMode && todoItems.length > 0) {
-			const lines = todoItems.map((item) => {
-				const text = item.text.length > 60 ? `${item.text.slice(0, 57)}...` : item.text;
-				if (item.completed) {
-					return `${TODO_COMPLETE} ${ctx.ui.theme.fg("muted", ctx.ui.theme.strikethrough(text))}`;
-				}
-				return `${TODO_PENDING} ${text}`;
-			});
-			ctx.ui.setWidget("plan-todos", lines);
-		} else {
+		if (!executionMode || todoItems.length === 0) {
 			ctx.ui.setWidget("plan-todos", undefined);
+			return;
+		}
+
+		const renderRows = (theme: ExtensionContext["ui"]["theme"]) => todoItems.map((item) => item.completed
+			? `${TODO_COMPLETE} ${theme.fg("muted", theme.strikethrough(item.text))}`
+			: `${TODO_PENDING} ${item.text}`);
+		if (ctx.mode === "tui") {
+			ctx.ui.setWidget("plan-todos", (_tui, theme) => ({
+				render: (width) => renderRows(theme).map((row) => truncateToWidth(row.replaceAll("\t", " "), width, "…")),
+				invalidate() {},
+			}));
+		} else {
+			ctx.ui.setWidget("plan-todos", renderRows(ctx.ui.theme));
 		}
 	}
 
@@ -203,10 +208,32 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 		}
 	}
 
+	async function savePlan(path: string, ctx: ExtensionContext): Promise<void> {
+		if (todoItems.length === 0) {
+			ctx.ui.notify("No plan to save. Create a plan first with /plan.", "info");
+			return;
+		}
+
+		const destination = resolve(ctx.cwd, path || "PLAN.md");
+		const checklist = todoItems.map((item) => `- [${item.completed ? "x" : " "}] ${item.text}`).join("\n");
+		try {
+			await writeFile(destination, `# Plan\n\n${checklist}\n`, { flag: "wx" });
+			ctx.ui.notify(`Plan saved to ${destination}`, "info");
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+				ctx.ui.notify(`${destination} already exists. Use /plan save with another path.`, "warning");
+			} else {
+				ctx.ui.notify(`Could not save plan: ${(error as Error).message}`, "error");
+			}
+		}
+	}
+
 	pi.registerCommand("plan", {
-		description: "Toggle plan mode or use /plan execute from normal mode",
+		description: "Toggle plan mode, execute a plan, or save a Markdown checklist",
 		handler: async (args, ctx) => {
-			switch (args.trim()) {
+			const command = args.trim();
+			if (/^save(?:\s|$)/.test(command)) return savePlan(command.slice(4).trim(), ctx);
+			switch (command) {
 				case "": return togglePlanMode(ctx);
 				case "execute":
 					if (switchingMode || !ctx.isIdle()) {
@@ -219,7 +246,7 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 						pi.sendUserMessage(EXECUTE_REQUEST);
 					}
 					break;
-				default: ctx.ui.notify("Usage: /plan or /plan execute", "warning");
+				default: ctx.ui.notify("Usage: /plan, /plan execute, or /plan save [path]", "warning");
 			}
 		},
 	});

@@ -26,9 +26,13 @@ upstream extension manually.
 - To execute, leave plan mode with **Shift+Tab** or **`/plan`**, then type
   **`execute the plan`** or run **`/plan execute`**. Both use the latest completed
   plan and track progress. Switching modes alone does not start work.
-- The plan lists use `☐` for pending steps and `✓` for completed steps.
-  Use **`/todos`** to check progress. Completion lines show only a `✓` followed
-  by the step text.
+- Plans are stored in session history. Use **`/plan save [path]`** during
+  planning or execution to export the current plan and progress as a Markdown
+  checklist. The default is `PLAN.md` in the working directory. Pi does not
+  export automatically or overwrite existing files.
+- The execution widget fits one row per step to the terminal width. It shows
+  `☐` for pending steps and `✓` for completed steps. Use **`/todos`** for the
+  full step text.
 
 Without a planning profile, planning uses the current model with `high` thinking where supported. Pi
 restores your previous model and thinking level when you leave plan mode,
