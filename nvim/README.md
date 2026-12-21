@@ -67,7 +67,7 @@ Spelling is enabled for Markdown, Git commit messages, and todo files.
 | Typst | Tinymist | typstyle | Tinymist compiler diagnostics | `cargo install --locked tinymist typstyle`, or install release binaries. Formatting falls back to Tinymist's formatter without typstyle. |
 | Lua | Lua Language Server | StyLua | LuaLS diagnostics | `mise install`. |
 | Shell (sh/bash) | | shfmt | ShellCheck | `mise install`. |
-| JavaScript / JSX / TypeScript / TSX | typescript-language-server | Prettier | ESLint | `mise install`. Install project tools with `npm install --save-dev eslint prettier`. |
+| JavaScript / JSX / TypeScript / TSX | `tsc` | Prettier | ESLint | `mise install` (TypeScript 7+). Install project tools with `npm install --save-dev eslint prettier`. |
 | JSON / JSONC | JSON Language Server | Prettier | Server syntax/schema diagnostics | `mise install`. |
 | YAML | YAML Language Server | Prettier | yamllint | `mise install`. |
 | Markdown | rumdl | rumdl (through LSP) | rumdl (through LSP) | `mise install`. |

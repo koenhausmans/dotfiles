@@ -12,7 +12,7 @@ Configured in [`config.toml`](config.toml), symlinked to `~/.config/mise/config.
 | Runtimes | Node.js LTS, Neovim, Rust stable (via rustup) |
 | CLI | bat, fd, fzf, ripgrep, shellcheck, shfmt, stylua, tmux, zoxide, OpenCode, pi, oh-my-pi (`omp`) |
 | Editor | ruff, rumdl, uv, lua-language-server |
-| npm | basedpyright, prettier, typescript, typescript-language-server, vscode-langservers-extracted, yaml-language-server |
+| npm | basedpyright, prettier, TypeScript 7+ (`tsc` and its built-in language server), vscode-langservers-extracted, yaml-language-server |
 | pipx (via uv) | yamllint |
 | conda | bear |
 

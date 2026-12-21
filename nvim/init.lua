@@ -956,7 +956,7 @@ do
         end,
     })
     vim.lsp.enable('lua_ls')
-    vim.lsp.enable('ts_ls')
+    vim.lsp.enable('tsc')
 
     vim.lsp.config('jsonls', {
         settings = {
