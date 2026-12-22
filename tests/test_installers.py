@@ -150,6 +150,7 @@ class InstallerTests(unittest.TestCase):
             ("AGENTS.md", config_home / "opencode" / "AGENTS.md"),
             ("pi/plan-mode/index.ts", self.root / ".pi/agent/extensions/plan-mode.ts"),
             ("pi/parallel-web.ts", self.root / ".pi/agent/extensions/parallel-web.ts"),
+            ("pi/subagent.ts", self.root / ".pi/agent/extensions/subagent.ts"),
         ):
             self.assertTrue(destination.is_symlink())
             self.assertEqual(destination.resolve(), component / source)
@@ -207,6 +208,8 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((pi_agent_dir / "extensions/plan-mode.ts").is_symlink())
         self.assertEqual((pi_agent_dir / "extensions/parallel-web.ts").resolve(),
                          self.root / "ai-configs/pi/parallel-web.ts")
+        self.assertEqual((pi_agent_dir / "extensions/subagent.ts").resolve(),
+                         self.root / "ai-configs/pi/subagent.ts")
         self.assertTrue((pi_agent_dir / "keybindings.json").is_file())
         self.assertFalse((self.root / ".pi").exists())
 

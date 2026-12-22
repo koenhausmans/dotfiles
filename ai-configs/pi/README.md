@@ -2,7 +2,7 @@
 
 Select `mise` and `ai-configs` in `./install.sh` to install Pi and its
 configuration. If Pi is already installed, run `./ai-configs/install.sh`.
-The installer links the plan-mode and web extensions and copies `keybindings.json` to
+The installer links the plan-mode, web, and subagent extensions and copies `keybindings.json` to
 `~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
 
 The installer copies each model profile to the agent directory only if its file is missing:
@@ -72,6 +72,20 @@ servers are unchanged. `pi mcp list` only shows servers configured in files.
 Plan mode disables built-in edit and write tools and filters shell commands.
 Other active tools stay available. This is a workflow guardrail, not a sandbox.
 The extension is based on Pi’s upstream example (see [license](plan-mode/LICENSE)).
+
+## Optional subagents
+
+Pi works directly by default. It can delegate a focused investigation or independent
+review when that adds value. To request one, say “Use a subagent to trace how the
+installer discovers Pi extensions.” Say “don’t delegate” or start Pi with
+`pi --exclude-tools subagent` to work without delegation.
+
+Each call starts a separate Pi session in the same directory with the active model
+and thinking level. It sends the delegated task, not the parent chat history, and
+makes additional model requests. The helper has only `read`, `grep`, `find`, and
+`ls`, in both normal and plan mode. It cannot run shell commands, write files, use
+MCP, or delegate again. This is a tool restriction, not a filesystem sandbox.
+Esc cancels an active helper along with the main run.
 
 ## Ponytail-style workflow
 
