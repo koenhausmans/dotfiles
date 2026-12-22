@@ -3,9 +3,9 @@
 Select `mise`, `ai-configs`, and `themes` in `./install.sh` to install Pi,
 its configuration, and the [Kanagawa Wave theme](../../themes/pi/README.md).
 If Pi is already installed, run `./ai-configs/install.sh` and
-`./themes/pi/install.sh`. The configuration installer links the plan-mode, web,
-and subagent extensions and copies `keybindings.json` to `~/.pi/agent`
-(or `$PI_CODING_AGENT_DIR`).
+`./themes/pi/install.sh`. The configuration installer links the plan-mode,
+effort, web, and subagent extensions and copies `keybindings.json` to
+`~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
 
 The installer copies each model profile to the agent directory only if its file is missing:
 
@@ -26,7 +26,9 @@ stay distinct across themes. A rectangular `PLAN` badge appears above the input
 only in plan mode. The rail and badge share a half-cell inset.
 
 - **Shift+Tab** or **`/plan`** toggles plan mode without executing anything.
-- **`/thinking`** opens Pi’s thinking-level picker.
+- **`/effort`** opens a picker for the active model’s thinking levels.
+  Use **`/effort <level>`** to set the level directly for the current session.
+  Pi’s built-in **`/thinking`** remains available.
 - After each completed plan or revision, Pi returns to the `PLAN` prompt without a menu.
   Ask questions or request changes there.
 - To execute, leave plan mode with **Shift+Tab** or **`/plan`**, then type

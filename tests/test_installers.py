@@ -149,6 +149,7 @@ class InstallerTests(unittest.TestCase):
             ("AGENTS.md", self.root / ".omp/agent/AGENTS.md"),
             ("AGENTS.md", config_home / "opencode" / "AGENTS.md"),
             ("pi/plan-mode/index.ts", self.root / ".pi/agent/extensions/plan-mode.ts"),
+            ("pi/effort.ts", self.root / ".pi/agent/extensions/effort.ts"),
             ("pi/parallel-web.ts", self.root / ".pi/agent/extensions/parallel-web.ts"),
             ("pi/subagent.ts", self.root / ".pi/agent/extensions/subagent.ts"),
         ):

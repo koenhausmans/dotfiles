@@ -16,6 +16,7 @@ link_files \
     "$BASEDIR/AGENTS.md" "$opencode/AGENTS.md" \
     "$BASEDIR/AGENTS.md" "$pi/AGENTS.md" \
     "$BASEDIR/pi/plan-mode/index.ts" "$pi/extensions/plan-mode.ts" \
+    "$BASEDIR/pi/effort.ts" "$pi/extensions/effort.ts" \
     "$BASEDIR/pi/parallel-web.ts" "$pi/extensions/parallel-web.ts" \
     "$BASEDIR/pi/subagent.ts" "$pi/extensions/subagent.ts"
 if [[ $omp != "$pi" ]]; then
