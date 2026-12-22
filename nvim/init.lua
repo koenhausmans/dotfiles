@@ -1016,6 +1016,58 @@ do
 
     require('fzf-lua').register_ui_select()
 
+    local unicode_rows, cached_digraphs
+    local function pick_unicode()
+        if not vim.bo.modifiable then
+            vim.notify('Unicode picker needs an editable buffer', vim.log.levels.WARN)
+            return
+        end
+        local digraphs = {}
+        for _, pair in ipairs(vim.fn.digraph_getlist(true)) do
+            local code = ('%X'):format(vim.fn.char2nr(pair[2]))
+            digraphs[code] = digraphs[code] or {}
+            table.insert(digraphs[code], vim.fn.keytrans(pair[1]))
+        end
+        if not unicode_rows or not vim.deep_equal(digraphs, cached_digraphs) then
+            if vim.fn.executable('python3') ~= 1 then
+                vim.notify('Unicode picker requires python3', vim.log.levels.WARN)
+                return
+            end
+            local result = vim.system({ 'python3', '-X', 'utf8', '-c', [[
+import json
+import sys
+import unicodedata
+
+digraphs = json.load(sys.stdin)
+for cp in range(sys.maxunicode + 1):
+    char = chr(cp)
+    name = unicodedata.name(char, '')
+    if name:
+        glyph = char if char.isprintable() and not char.isspace() else '·'
+        keys = digraphs.get(f'{cp:X}')
+        hint = '\tCtrl-K ' + ', '.join(keys) if keys else ''
+        print(f'{glyph}\tU+{cp:04X}\t{name}{hint}')
+]] }, { stdin = vim.json.encode(digraphs), text = true }):wait()
+            if result.code ~= 0 then
+                vim.notify('Could not load Unicode names: ' .. vim.trim(result.stderr), vim.log.levels.ERROR)
+                return
+            end
+            unicode_rows = vim.split(result.stdout, '\n', { plain = true, trimempty = true })
+            cached_digraphs = digraphs
+        end
+        require('fzf-lua').fzf_exec(unicode_rows, {
+            prompt = 'Unicode> ',
+            fzf_opts = { ['--no-multi'] = true, ['--tiebreak'] = 'index' },
+            actions = {
+                ['enter'] = function(selected)
+                    local code = selected[1] and selected[1]:match('^[^\t]+\tU%+(%x+)\t')
+                    if code then vim.api.nvim_put({ vim.fn.nr2char(tonumber(code, 16)) }, 'c', false, true) end
+                end,
+            },
+        })
+    end
+    vim.api.nvim_create_user_command('Unicode', pick_unicode, { desc = 'Search Unicode names and insert a character' })
+
     vim.keymap.set('n', '<leader>b',  '<cmd>FzfLua buffers<cr>', { silent = true, desc = 'Find [B]uffers' })
     vim.keymap.set('n', '<leader>f',  '<cmd>FzfLua files<cr>', { silent = true, desc = '[F]ind file' })
     vim.keymap.set('n', '<leader>gf', '<cmd>FzfLua git_files<cr>', { silent = true, desc = 'Find [G]it [F]iles' })
@@ -1031,6 +1083,7 @@ do
     vim.keymap.set('n', '<leader>sr', '<cmd>FzfLua resume<cr>', { silent = true, desc = '[S]earch [R]esume last picker' })
     vim.keymap.set('n', '<leader>st', '<cmd>TodoFzfLua<cr>', { silent = true, desc = '[S]earch [T]ODO comments' })
     vim.keymap.set('n', '<leader>sT', '<cmd>FzfLua tags<cr>', { silent = true, desc = '[S]earch [T]ags' })
+    vim.keymap.set('n', '<leader>su', '<cmd>Unicode<cr>', { silent = true, desc = '[S]earch [U]nicode characters' })
     vim.keymap.set('n', '<leader>sw', '<cmd>FzfLua grep_cword<cr>', { silent = true, desc = '[S]earch [W]ord under cursor' })
     vim.keymap.set('x', '<leader>sw', '<cmd>FzfLua grep_visual<cr>', { silent = true, desc = '[S]earch selected [W]ords' })
 
@@ -1326,6 +1379,7 @@ do
             --    This will auto-import if your LSP supports it.
             --    This will expand snippets if the LSP sent a snippet.
             preset  = 'default',
+            ['<C-k>'] = false, -- Keep Neovim's Insert-mode digraph prefix.
         },
 
         appearance = {

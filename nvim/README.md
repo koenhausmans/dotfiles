@@ -142,6 +142,7 @@ Git hunks, Local editing, and Search also have visual-mode actions.
 | `,ss` | Search available fzf-lua pickers. |
 | `,sr` | Resume the last picker and its query. |
 | `,st` / `,sT` | Search TODO comments / tags. |
+| `,su` | Search Unicode characters by name or code point and insert one. |
 | `,c` | Delete the buffer without closing its window (mini.bufremove). |
 | `,z` | Switch to the alternate buffer. |
 | `,q` / `,w` | Quit the current window / write the current buffer. |
@@ -327,7 +328,6 @@ LSP navigation and action bindings require an attached server. Formatting with `
 | `Ctrl-e` (insert) | Cancel completion. |
 | `Ctrl-Space` (insert) | Open completion, then show / hide its documentation. |
 | `Ctrl-b` / `Ctrl-f` (insert) | Scroll completion documentation up / down. |
-| `Ctrl-k` (insert) | Show / hide signature help. |
 
 Definitions, implementations, and type definitions jump directly when the server
 returns one result; multiple results open an fzf-lua picker. References and symbol
@@ -346,12 +346,23 @@ In command-line mode, `Tab` opens completion or selects the next item. `Shift-Ta
 
 | Command | Action |
 | --- | --- |
+| `:Unicode` | Open the Unicode character picker (`,su`). |
 | `:reload` / `:Reload` | Check the current file for external changes and offer to merge unsaved edits. |
 | `:Indent {n}` | Set only the current buffer's indentation to a positive integer number of spaces, e.g. `:Indent 2`. |
 | `:SudoWrite` / `:w!!` | Save the whole file with root permissions. Needs a named file buffer, marks it saved only after a successful write, and overwrites directly without a backup or atomic replacement. |
 | `:Markview` / `:Markview enable` / `:Markview disable` | Toggle inline rendering globally, or enable / disable it in the current buffer. Renders headings, tables, code blocks, and checkboxes. Raw syntax returns when the cursor enters an element. On by default for Markdown and Typst. |
 
 In command-line mode, `%%` inserts the current file's directory.
+
+### Unicode characters
+
+The picker uses Python 3's Unicode names offline. Search for `degree` or `U+00B0`
+and press Enter to insert `°` at the cursor. Results show the glyph, code point,
+name, and any Neovim digraphs. Whitespace and nonprinting characters use `·`
+as a placeholder.
+
+To enter a digraph directly in Insert mode, press `Ctrl-K` and type its two keys
+(for example, `DG` for `°`). See `:help digraph-table` for built-in pairs.
 
 ### External file changes
 
