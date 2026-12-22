@@ -111,25 +111,6 @@ do
     -- Complete files and directories without regard to case
     vim.o.wildignorecase = true
 
-    --
-    -- SudoWrite function
-    --
-    do
-        local function sudo_write()
-            local name = vim.fn.bufname('%')
-            if name == '' or vim.bo.buftype ~= '' then
-                error('SudoWrite requires a named file buffer')
-            end
-            vim.cmd('write !sudo tee -- ' .. vim.fn.shellescape(vim.fn.expand('%:p'), true) .. ' >/dev/null')
-            if vim.v.shell_error ~= 0 then
-                error('SudoWrite failed; buffer has not been marked saved')
-            end
-            vim.bo.modified = false
-        end
-        vim.api.nvim_create_user_command('SudoWrite', sudo_write, {})
-        vim.cmd("cnoreabbrev <expr> w!! getcmdtype() ==# ':' && getcmdline() ==# 'w!!' ? 'SudoWrite' : 'w!!'")
-    end
-
     -- Abbreviation for current folder in commandline
     vim.cmd("cabbr <expr> %% expand('%:p:h')")
 
@@ -145,6 +126,220 @@ do
 end
 
 --- END OPTIONS }}}
+--- FILE CHANGES {{{
+do
+    local api = vim.api
+    local group = api.nvim_create_augroup('ExternalFileChanges', { clear = true })
+    local files = {}
+    local max_size = 4 * 1024 * 1024
+
+    local function read_disk(path)
+        local stat = vim.uv.fs_stat(path)
+        if not stat or stat.type ~= 'file' or stat.size > max_size then return end
+        local file = io.open(path, 'rb')
+        if not file then return end
+        local text = file:read(max_size + 1)
+        file:close()
+        if text == nil and stat.size == 0 then return '' end
+        if text and #text <= max_size then return text end
+    end
+
+    local function decode(text, fileformat)
+        if text:sub(1, 3) == '\239\187\191' then return end
+        if fileformat == 'dos' then
+            if text:sub(1, 1) == '\n' or text:find('[^\r]\n') then return end
+            text = text:gsub('\r\n', '\n')
+        end
+        if text:find('[%z\r]') then return end
+        local eol = text:sub(-1) == '\n'
+        local lines = vim.split(eol and text:sub(1, -2) or text, '\n', { plain = true })
+        return lines, eol
+    end
+
+    local function remember_disk(buf)
+        files[buf] = nil
+        local path = api.nvim_buf_get_name(buf)
+        local bo = vim.bo[buf]
+        if path == '' or bo.buftype ~= '' or bo.binary or bo.bomb
+            or (bo.fileencoding ~= '' and bo.fileencoding ~= 'utf-8')
+            or (bo.fileformat ~= 'unix' and bo.fileformat ~= 'dos') then return end
+        local base = read_disk(path)
+        if base == nil then return end
+        local lines, eol = decode(base, bo.fileformat)
+        -- The file may have changed again since Neovim read or wrote it.
+        if lines and (base == '' or eol == bo.endofline)
+            and vim.deep_equal(lines, api.nvim_buf_get_lines(buf, 0, -1, false)) then
+            files[buf] = { path = path, base = base, fileformat = bo.fileformat }
+        end
+    end
+
+    local function merge_file(local_text, base, disk)
+        local dir = vim.fn.tempname()
+        vim.fn.mkdir(dir, '', 448) -- 0700: the snapshots can contain private text.
+        local ok, result = pcall(function()
+            local argv = { 'git', 'merge-file', '-p', '--' }
+            for i, text in ipairs { local_text, base, disk } do
+                local path = dir .. '/' .. i
+                if vim.fn.writefile(vim.split(text, '\n', { plain = true }), path, 'b') ~= 0 then
+                    error('Could not write merge input')
+                end
+                argv[#argv + 1] = path
+            end
+            return vim.system(argv):wait()
+        end)
+        vim.fn.delete(dir, 'rf')
+        if not ok then error(result, 0) end
+        return result
+    end
+
+    local function show_disk_diff(path, lines)
+        local snapshot = api.nvim_create_buf(false, true)
+        api.nvim_buf_set_name(snapshot, ('Disk snapshot: %s (%d)'):format(vim.fn.fnamemodify(path, ':t'), snapshot))
+        api.nvim_buf_set_lines(snapshot, 0, -1, false, lines)
+        vim.bo[snapshot].bufhidden = 'wipe'
+        vim.bo[snapshot].modifiable = false
+        vim.bo[snapshot].readonly = true
+        vim.cmd('tab split') -- Keep this comparison separate from other diff windows.
+        vim.cmd.diffthis()
+        vim.cmd('vertical sbuffer ' .. snapshot)
+        vim.cmd.diffthis()
+        vim.cmd.wincmd('p')
+    end
+
+    local function reload(buf, manual)
+        local state = files[buf]
+        if not state or state.path ~= api.nvim_buf_get_name(buf) then
+            if manual then vim.cmd.checktime({ args = { tostring(buf) } }) end
+            return
+        end
+        state.pending = false
+        local disk = read_disk(state.path)
+        if disk == state.base then
+            state.seen, state.reviewed = nil, nil
+            if manual then vim.notify('File has not changed on disk') end
+            return
+        end
+        if not manual and disk == state.seen and disk ~= nil then return end
+        state.seen = disk
+        if disk == nil then
+            vim.notify('Cannot read changed file: ' .. state.path, vim.log.levels.WARN)
+            return
+        end
+        local bo = vim.bo[buf]
+        if not bo.modified then vim.cmd.edit(); return end
+
+        local choice = vim.fn.confirm(('File changed on disk:\n%s'):format(state.path),
+            '&Merge\n&Discard local edits and reload\n&Not now', 3)
+        if choice ~= 1 and choice ~= 2 then return end
+        if read_disk(state.path) ~= disk then
+            vim.notify('File changed again; run :reload to review the latest version', vim.log.levels.WARN)
+            return
+        end
+        if choice == 2 then vim.cmd('edit!'); return end
+
+        local disk_lines = decode(disk, state.fileformat)
+        local sep = state.fileformat == 'dos' and '\r\n' or '\n'
+        local text = table.concat(api.nvim_buf_get_lines(buf, 0, -1, false), sep)
+        if not disk_lines or not bo.modifiable or bo.binary or bo.bomb or bo.fileformat ~= state.fileformat
+            or (bo.fileencoding ~= '' and bo.fileencoding ~= 'utf-8') or text:find('%z') then
+            vim.notify('This buffer or disk format cannot be merged automatically', vim.log.levels.WARN)
+            return
+        end
+        if bo.endofline then text = text .. sep end
+        local result = merge_file(text, state.base, disk)
+        if result.code == 0 then
+            local lines, eol = decode(result.stdout, state.fileformat)
+            if not lines then error('Unexpected merge output', 0) end
+            -- Break any current undo block before applying the merged text.
+            vim.cmd('let &l:undolevels = &l:undolevels')
+            api.nvim_buf_set_lines(buf, 0, -1, false, result.stdout == '' and {} or lines)
+            bo.endofline = eol or result.stdout == ''
+            state.base, state.seen, state.reviewed = disk, nil, nil
+            vim.notify('Disk changes merged into buffer; not written')
+        elseif result.code > 0 and result.code <= 127 and result.stdout ~= '' then
+            show_disk_diff(state.path, disk_lines)
+            state.reviewed = disk
+            vim.notify('Merge conflict. Review the disk snapshot before writing.')
+        else
+            vim.notify('git merge-file failed: ' .. (result.stderr or ''), vim.log.levels.ERROR)
+        end
+    end
+
+    local function guard_write(buf)
+        local state = files[buf]
+        if not state or state.path ~= api.nvim_buf_get_name(buf) then return end
+        local disk = read_disk(state.path)
+        if disk ~= state.base and (disk == nil or disk ~= state.reviewed) then
+            error('File changed on disk; run :reload before writing', 0)
+        end
+    end
+
+    vim.o.autoread = true
+    api.nvim_create_autocmd({ 'BufReadPost', 'BufWritePost' }, {
+        group = group,
+        callback = function(ev) remember_disk(ev.buf) end,
+    })
+    api.nvim_create_autocmd({ 'BufUnload', 'BufFilePost' }, {
+        group = group,
+        callback = function(ev) files[ev.buf] = nil end,
+    })
+    api.nvim_create_autocmd('BufWritePre', {
+        group = group,
+        callback = function(ev)
+            if vim.fn.fnamemodify(ev.file, ':p') == api.nvim_buf_get_name(ev.buf) then guard_write(ev.buf) end
+        end,
+    })
+
+    local function prompt_when_current(buf)
+        vim.schedule(function()
+            local state = files[buf]
+            if state and state.pending and api.nvim_get_current_buf() == buf and vim.fn.mode() == 'n' then
+                reload(buf, false)
+            end
+        end)
+    end
+    api.nvim_create_autocmd('FileChangedShell', {
+        group = group,
+        callback = function(ev)
+            local state = files[ev.buf]
+            if not state or not vim.bo[ev.buf].modified then
+                vim.v.fcs_choice = 'ask'
+                return
+            end
+            state.pending = true
+            prompt_when_current(ev.buf)
+        end,
+    })
+    api.nvim_create_autocmd({ 'FocusGained', 'BufEnter', 'CursorHold' }, {
+        group = group,
+        callback = function()
+            vim.cmd.checktime()
+            local buf = api.nvim_get_current_buf()
+            if files[buf] and files[buf].pending then prompt_when_current(buf) end
+        end,
+    })
+    api.nvim_create_user_command('Reload', function() reload(api.nvim_get_current_buf(), true) end,
+        { desc = 'Review or merge changes on disk' })
+    vim.cmd("cnoreabbrev <expr> reload getcmdtype() ==# ':' && getcmdline() ==# 'reload' ? 'Reload' : 'reload'")
+
+    api.nvim_create_user_command('SudoWrite', function()
+        local buf = api.nvim_get_current_buf()
+        local name = api.nvim_buf_get_name(buf)
+        if name == '' or vim.bo.buftype ~= '' then
+            error('SudoWrite requires a named file buffer')
+        end
+        guard_write(buf)
+        vim.cmd('write !sudo tee -- ' .. vim.fn.shellescape(name, true) .. ' >/dev/null')
+        if vim.v.shell_error ~= 0 then
+            error('SudoWrite failed; buffer has not been marked saved')
+        end
+        vim.bo.modified = false
+        remember_disk(buf)
+    end, {})
+    vim.cmd("cnoreabbrev <expr> w!! getcmdtype() ==# ':' && getcmdline() ==# 'w!!' ? 'SudoWrite' : 'w!!'")
+end
+
+--- END FILE CHANGES }}}
 --- PLUGINS SETUP {{{
 
 --- Because most plugins are hosted on GitHub, you can use the helper

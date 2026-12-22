@@ -346,11 +346,29 @@ In command-line mode, `Tab` opens completion or selects the next item. `Shift-Ta
 
 | Command | Action |
 | --- | --- |
+| `:reload` / `:Reload` | Check the current file for external changes and offer to merge unsaved edits. |
 | `:Indent {n}` | Set only the current buffer's indentation to a positive integer number of spaces, e.g. `:Indent 2`. |
 | `:SudoWrite` / `:w!!` | Save the whole file with root permissions. Needs a named file buffer, marks it saved only after a successful write, and overwrites directly without a backup or atomic replacement. |
 | `:Markview` / `:Markview enable` / `:Markview disable` | Toggle inline rendering globally, or enable / disable it in the current buffer. Renders headings, tables, code blocks, and checkboxes. Raw syntax returns when the cursor enters an element. On by default for Markdown and Typst. |
 
 In command-line mode, `%%` inserts the current file's directory.
+
+### External file changes
+
+Neovim checks disk when it regains focus, when you enter a buffer, and when it
+is idle. Unmodified buffers reload automatically. If you have unsaved edits,
+choose **Merge**, **Discard local edits and reload**, or **Not now** (the default).
+Type `:reload` to check again after **Not now**. While changes are unreviewed,
+`:write` refuses to overwrite the disk version.
+
+Merge uses `git merge-file` and the last version Neovim read or saved. It works
+outside Git repositories for existing UTF-8 files up to 4 MiB with LF or CRLF
+line endings and no BOM. A clean merge updates the buffer without saving it.
+If there is a conflict, a new tab shows your editable buffer next to a read-only
+disk snapshot. In your buffer, use `:normal! ]c` or `:normal! [c` to jump between
+differences and `:diffget` to take the disk hunk under the cursor. Review the
+result before `:write`, then use `:tabclose` to leave the diff. Neovim may still
+ask for confirmation before overwriting the disk file.
 
 ## Themes and appearance
 
