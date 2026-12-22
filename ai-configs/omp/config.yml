@@ -1,6 +1,6 @@
 theme:
   dark: kanagawa-wave
-  light: light
+  light: kanagawa-wave
 symbolPreset: nerd
 composer:
   shape: field

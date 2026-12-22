@@ -33,7 +33,7 @@ Choose `D` to view an existing → incoming diff, then choose an action.
 | nvim | Neovim configuration |
 | tool-configs | bat and rumdl configuration |
 | ai-configs | shared instructions and OpenCode, Pi, and OMP configuration |
-| themes | Claude Code, OpenCode and omp themes |
+| themes | Claude Code, OpenCode, Pi, and OMP themes |
 
 Prompts use Powerline glyphs; use a Nerd Font such as Pragmasevka ([setup](themes/windows-terminal/README.md#font-and-appearance)).
 Windows Terminal ([README](themes/windows-terminal/README.md)), [Alacritty](themes/alacritty/) and [PuTTY](themes/putty/) themes are installed by hand.
@@ -62,4 +62,4 @@ OpenCode settings stay local in `~/.config/opencode/opencode.json(c)` (or under
 - [Screen](screen/README.md): sessions and detachment
 - [tmux](tmux/README.md): keyboard shortcuts
 - [vim](vim/README.md): keyboard shortcuts
-- Themes: [Claude Code](themes/claude-code/README.md), [OpenCode](themes/opencode/README.md), [omp](themes/omp/README.md), [Windows Terminal](themes/windows-terminal/README.md)
+- Themes: [Claude Code](themes/claude-code/README.md), [OpenCode](themes/opencode/README.md), [Pi](themes/pi/README.md), [OMP](themes/omp/README.md), [Windows Terminal](themes/windows-terminal/README.md)

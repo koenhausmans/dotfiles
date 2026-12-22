@@ -1,5 +1,6 @@
 {
   "defaultProvider": "github-copilot",
   "defaultModel": "gpt-6.2-sol",
-  "defaultThinkingLevel": "high"
+  "defaultThinkingLevel": "high",
+  "theme": "kanagawa-wave"
 }

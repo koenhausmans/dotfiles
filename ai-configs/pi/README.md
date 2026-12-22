@@ -1,9 +1,11 @@
 # Pi
 
-Select `mise` and `ai-configs` in `./install.sh` to install Pi and its
-configuration. If Pi is already installed, run `./ai-configs/install.sh`.
-The installer links the plan-mode, web, and subagent extensions and copies `keybindings.json` to
-`~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
+Select `mise`, `ai-configs`, and `themes` in `./install.sh` to install Pi,
+its configuration, and the [Kanagawa Wave theme](../../themes/pi/README.md).
+If Pi is already installed, run `./ai-configs/install.sh` and
+`./themes/pi/install.sh`. The configuration installer links the plan-mode, web,
+and subagent extensions and copies `keybindings.json` to `~/.pi/agent`
+(or `$PI_CODING_AGENT_DIR`).
 
 The installer copies each model profile to the agent directory only if its file is missing:
 
