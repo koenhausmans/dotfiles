@@ -20,10 +20,14 @@ existing keybindings file, add `"app.thinking.cycle": []` or bind that action
 to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the
 upstream extension manually.
 
+The compact prompt has a darker background (`#16161D` in Kanagawa Wave) and a
+thick left rail: blue in normal mode, purple in plan mode. These accent colors
+stay distinct across themes. A rectangular `PLAN` badge appears above the input
+only in plan mode. The rail and badge share a half-cell inset.
+
 - **Shift+Tab** or **`/plan`** toggles plan mode without executing anything.
-  The `PLAN ›` label beside the prompt is display-only.
 - **`/thinking`** opens Pi’s thinking-level picker.
-- After each completed plan or revision, Pi returns to `PLAN ›` without a menu.
+- After each completed plan or revision, Pi returns to the `PLAN` prompt without a menu.
   Ask questions or request changes there.
 - To execute, leave plan mode with **Shift+Tab** or **`/plan`**, then type
   **`execute the plan`** or run **`/plan execute`**. Both use the latest completed

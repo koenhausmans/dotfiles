@@ -19,7 +19,7 @@ import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, TextContent } from "@earendil-works/pi-ai";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Text, truncateToWidth } from "@earendil-works/pi-tui";
-import { PlanEditor } from "./editor.ts";
+import { PromptEditor } from "./editor.ts";
 import { captureProfile, readPlanningProfile, selectProfileModel, type ModelProfile } from "./profile.ts";
 import { allStepsComplete, extractTodoItems, formatCompletedStep, isSafeCommand, markCompletedSteps, TODO_COMPLETE, type TodoItem } from "./utils.ts";
 
@@ -64,9 +64,6 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 	let toolsBeforePlanMode: string[] | undefined;
 	let implementationProfile: ModelProfile | undefined;
 	let switchingMode = false;
-	type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorComponent"]>>;
-	let planEditor: EditorFactory | undefined;
-	let previousEditor: EditorFactory | undefined;
 
 	pi.registerMessageRenderer("plan-complete", (message, { outputPad }) => {
 		if (typeof message.content === "string" && message.content.startsWith(`${TODO_COMPLETE} `)) {
@@ -83,17 +80,6 @@ export default function planModeExtension(pi: ExtensionAPI): void {
 
 	function updateStatus(ctx: ExtensionContext): void {
 		if (!ctx.hasUI) return;
-		const currentEditor = ctx.ui.getEditorComponent();
-		if (planModeEnabled && (!planEditor || currentEditor !== planEditor)) {
-			previousEditor = currentEditor;
-			planEditor = (tui, theme, keybindings) => new PlanEditor(tui, theme, keybindings, ctx);
-			ctx.ui.setEditorComponent(planEditor);
-		} else if (!planModeEnabled && planEditor) {
-			if (currentEditor === planEditor) ctx.ui.setEditorComponent(previousEditor);
-			planEditor = undefined;
-			previousEditor = undefined;
-		}
-
 		// Footer status shows execution progress only.
 		if (executionMode && todoItems.length > 0) {
 			const completed = todoItems.filter((t) => t.completed).length;
@@ -444,6 +430,10 @@ ${COMPLETION_INSTRUCTION}`,
 				await enterPlanMode(ctx);
 				persistState();
 			}
+		}
+		if (ctx.mode === "tui" && !ctx.ui.getEditorComponent()) {
+			ctx.ui.setEditorComponent((tui, theme, keybindings) =>
+				new PromptEditor(tui, theme, keybindings, ctx, () => planModeEnabled));
 		}
 		updateStatus(ctx);
 	});
