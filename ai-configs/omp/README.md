@@ -18,7 +18,8 @@ value for both installers. See [OMP themes](../../themes/omp/README.md) to
 install and select Kanagawa Wave on an existing OMP setup.
 
 The starter uses GitHub Copilot `gpt-6.2-sol` at high effort for normal work
-and `gpt-6.2-astra` at medium effort in plan mode.
+and `gpt-6.2-astra` at medium effort in plan mode. When enabled, the advisor
+uses `gpt-6.2-astra` at high effort.
 
 Edit the writable copy for local preferences. If you have a customized config,
 choose `D` to view the diff, then skip and apply only the keys you want. Overwrite
