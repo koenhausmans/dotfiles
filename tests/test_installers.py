@@ -152,6 +152,7 @@ class InstallerTests(unittest.TestCase):
             ("pi/effort.ts", self.root / ".pi/agent/extensions/effort.ts"),
             ("pi/parallel-web.ts", self.root / ".pi/agent/extensions/parallel-web.ts"),
             ("pi/subagent.ts", self.root / ".pi/agent/extensions/subagent.ts"),
+            ("omp/plan-badge.ts", self.root / ".omp/agent/extensions/plan-badge.ts"),
         ):
             self.assertTrue(destination.is_symlink())
             self.assertEqual(destination.resolve(), component / source)
@@ -162,9 +163,11 @@ class InstallerTests(unittest.TestCase):
         pi_keybindings = self.root / ".pi/agent/keybindings.json"
         self.assertFalse(pi_keybindings.is_symlink())
         self.assertEqual(pi_keybindings.read_bytes(), (component / "pi/keybindings.json").read_bytes())
-        omp_config = self.root / ".omp/agent/config.yml"
-        self.assertFalse(omp_config.is_symlink())
-        self.assertEqual(omp_config.read_bytes(), (component / "omp/config.yml").read_bytes())
+        for name in ("config.yml", "keybindings.yml"):
+            destination = self.root / ".omp/agent" / name
+            self.assertFalse(destination.is_symlink())
+            self.assertEqual(destination.read_bytes(), (component / "omp" / name).read_bytes())
+            self.assertTrue(os.access(destination, os.W_OK))
         self.assertEqual(pi_mcp.read_text(), '{"mcpServers":{"existing":{"url":"https://example.com/mcp"}}}\n')
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
         self.assertFalse((self.root / ".gemini").exists())
@@ -200,6 +203,9 @@ class InstallerTests(unittest.TestCase):
         omp_config = pi_agent_dir / "config.yaml"
         local_settings = "theme: {dark: light}\n"
         omp_config.write_text(local_settings)
+        omp_keybindings = pi_agent_dir / "keybindings.yaml"
+        local_bindings = "app.plan.toggle: Ctrl+P\n"
+        omp_keybindings.write_text(local_bindings)
         choice = self.root / "choice"
         choice.write_text("b\n")
 
@@ -211,7 +217,11 @@ class InstallerTests(unittest.TestCase):
                          self.root / "ai-configs/pi/parallel-web.ts")
         self.assertEqual((pi_agent_dir / "extensions/subagent.ts").resolve(),
                          self.root / "ai-configs/pi/subagent.ts")
-        self.assertTrue((pi_agent_dir / "keybindings.json").is_file())
+        self.assertEqual((pi_agent_dir / "keybindings.json").read_bytes(),
+                         (REPO / "ai-configs/pi/keybindings.json").read_bytes())
+        self.assertEqual(omp_keybindings.read_bytes(), (REPO / "ai-configs/omp/keybindings.yml").read_bytes())
+        self.assertEqual((pi_agent_dir / "keybindings.yaml.backup").read_text(), local_bindings)
+        self.assertFalse((pi_agent_dir / "keybindings.yml").exists())
         self.assertFalse((self.root / ".pi").exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -239,10 +249,13 @@ class InstallerTests(unittest.TestCase):
             config_home / "opencode" / "cli.json",
             self.root / ".pi/agent/keybindings.json",
             self.root / ".omp/agent/config.yml",
+            self.root / ".omp/agent/keybindings.yml",
         )
         for destination in destinations:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text("keep local settings\n")
+        fallback = self.root / ".omp/agent/keybindings.yaml"
+        fallback.write_text("app.plan.toggle: Ctrl+P\n")
         choice = self.root / "choice"
         choice.write_text("s\n")
 
@@ -270,6 +283,43 @@ class InstallerTests(unittest.TestCase):
                          (self.root / "ai-configs" / "pi/keybindings.json").read_bytes())
         self.assertEqual(destinations[6].read_bytes(),
                          (self.root / "ai-configs/omp/config.yml").read_bytes())
+        self.assertEqual(destinations[7].read_bytes(),
+                         (self.root / "ai-configs/omp/keybindings.yml").read_bytes())
+        self.assertEqual(fallback.read_text(), "app.plan.toggle: Ctrl+P\n")
+
+    def test_tool_configs_leaves_separate_omp_legacy_keybindings_effective(self):
+        agent = self.root / ".omp/agent"
+        agent.mkdir(parents=True)
+        legacy = agent / "keybindings.json"
+        bindings = '{"togglePlanMode":"ctrl+p"}\n'
+        legacy.write_text(bindings)
+
+        result = self.run_tool_configs_installer()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(legacy.read_text(), bindings)
+        self.assertFalse((agent / "keybindings.yml").exists())
+        self.assertFalse((agent / "keybindings.yaml").exists())
+        self.assertIn("Run OMP once to migrate", result.stdout)
+        self.assertIn("rerun this installer", result.stdout)
+        self.assertTrue((agent / "extensions/plan-badge.ts").is_symlink())
+
+    def test_tool_configs_installs_omp_yaml_beside_shared_pi_json(self):
+        agent = self.root / "shared agent"
+        agent.mkdir()
+        pi_keybindings = agent / "keybindings.json"
+        bindings = '{"app.thinking.cycle":"ctrl+t"}\n'
+        pi_keybindings.write_text(bindings)
+        choice = self.root / "choice"
+        choice.write_text("s\n")
+
+        result = self.run_tool_configs_installer(PI_CODING_AGENT_DIR=str(agent),
+                                                 DOTFILES_LINK_CHOICE_FILE=str(choice))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(pi_keybindings.read_text(), bindings)
+        self.assertEqual((agent / "keybindings.yml").read_bytes(),
+                         (REPO / "ai-configs/omp/keybindings.yml").read_bytes())
 
     def test_shell_installers_do_not_install_zoxide(self):
         commands = self.root / "commands"

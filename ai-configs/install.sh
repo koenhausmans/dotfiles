@@ -11,14 +11,15 @@ for name in caveman ponytail; do
     file="$HOME/.agents/instructions/$name.instructions.md"
     [[ -r $file ]] || info 'Missing shared instruction: %s (set up ~/.agents from ai-boilerplate)' "$file"
 done
-mkdir -p -- "$opencode" "$pi/extensions" "$omp"
+mkdir -p -- "$opencode" "$pi/extensions" "$omp/extensions"
 link_files \
     "$BASEDIR/AGENTS.md" "$opencode/AGENTS.md" \
     "$BASEDIR/AGENTS.md" "$pi/AGENTS.md" \
     "$BASEDIR/pi/plan-mode/index.ts" "$pi/extensions/plan-mode.ts" \
     "$BASEDIR/pi/effort.ts" "$pi/extensions/effort.ts" \
     "$BASEDIR/pi/parallel-web.ts" "$pi/extensions/parallel-web.ts" \
-    "$BASEDIR/pi/subagent.ts" "$pi/extensions/subagent.ts"
+    "$BASEDIR/pi/subagent.ts" "$pi/extensions/subagent.ts" \
+    "$BASEDIR/omp/plan-badge.ts" "$omp/extensions/plan-badge.ts"
 if [[ $omp != "$pi" ]]; then
     link_files "$BASEDIR/AGENTS.md" "$omp/AGENTS.md"
 fi
@@ -42,3 +43,14 @@ copy_files \
     "$BASEDIR/opencode/cli.json" "$opencode/cli.json" \
     "$BASEDIR/pi/keybindings.json" "$pi/keybindings.json" \
     "$BASEDIR/omp/config.yml" "$omp_config"
+
+omp_keybindings="$omp/keybindings.yml"
+if [[ ! -e $omp_keybindings && ! -L $omp_keybindings ]]; then
+    if [[ -e $omp/keybindings.yaml || -L $omp/keybindings.yaml ]]; then
+        omp_keybindings="$omp/keybindings.yaml"
+    elif [[ $omp != "$pi" && ( -e $omp/keybindings.json || -L $omp/keybindings.json ) ]]; then
+        info 'Keeping %s. Run OMP once to migrate it, then rerun this installer.' "$omp/keybindings.json"
+        exit 0
+    fi
+fi
+copy_files "$BASEDIR/omp/keybindings.yml" "$omp_keybindings"

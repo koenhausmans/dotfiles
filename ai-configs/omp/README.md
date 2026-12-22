@@ -24,7 +24,20 @@ have a legacy `settings.json`, let OMP migrate it before installing the starter.
 
 ## Prompt appearance
 
+The installer links the plan badge extension and copies [`keybindings.yml`](keybindings.yml).
+If only `keybindings.yaml` exists, the installer uses that file instead. If you
+keep a custom keymap, add both entries from the linked file. Restart OMP to
+load the extension and bindings.
+
+If a separate OMP directory has only `keybindings.json`, run OMP once to migrate
+it, then rerun the installer. In a shared agent directory, Pi keeps its JSON
+keymap and OMP uses YAML.
+
 - **Composer:** the `field` input layout rather than a full box.
+- **Plan mode:** Press **Shift+Tab** or enter `/plan` to toggle without approving
+  or executing a plan. The field's end caps match the `PLAN` badge above it
+  (violet in Kanagawa Wave). Leaving plan mode removes the badge and restores
+  your configured composer. The thinking-level cycle has no shortcut.
 - **Symbols:** Nerd Font glyphs. Select a Nerd Font in your terminal.
 - **Status line:** OMP's default preset with thin Powerline separators. Plain
   layouts can use a dot instead. The embedded context indicator applies to box
