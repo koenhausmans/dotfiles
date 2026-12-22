@@ -1,3 +1,6 @@
+modelRoles:
+  default: github-copilot/gpt-6.2-sol:high
+  plan: github-copilot/gpt-6.2-astra:medium
 theme:
   dark: kanagawa-wave
   light: kanagawa-wave

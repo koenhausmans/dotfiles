@@ -20,3 +20,5 @@ Neovim ToDo
   - Is there another alternative from mini.nvim?
 
 - [X] Add a `[T]oggle [T]odo` command with `<leader>tt` that toggles a todo item (when running Markview). It should add a [x] inside the []-brackets, or remove it when its already present.
+
+- [X] Add same default models as for pi (plan-mode and normal mode)

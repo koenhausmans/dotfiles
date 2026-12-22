@@ -17,6 +17,9 @@ Set `PI_CODING_AGENT_DIR` to use a different agent directory, and use the same
 value for both installers. See [OMP themes](../../themes/omp/README.md) to
 install and select Kanagawa Wave on an existing OMP setup.
 
+The starter uses GitHub Copilot `gpt-6.2-sol` at high effort for normal work
+and `gpt-6.2-astra` at medium effort in plan mode.
+
 Edit the writable copy for local preferences. If you have a customized config,
 choose `D` to view the diff, then skip and apply only the keys you want. Overwrite
 and backup replace the whole file; the installer does not merge settings. If you
