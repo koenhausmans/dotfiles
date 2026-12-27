@@ -7,16 +7,18 @@ If Pi is already installed, run `./ai-configs/install.sh` and
 effort, web, and subagent extensions and copies `keybindings.json` to
 `~/.pi/agent` (or `$PI_CODING_AGENT_DIR`).
 
-The installer copies each model profile to the agent directory only if its file is missing:
+The installer creates [`settings.json`](settings.json) (new sessions) and
+`plan-mode.json` (planning) only if missing, with models from the
+[provider profile](../README.md#models):
 
-| File | GitHub Copilot model | Thinking level |
+| Profile | New sessions (`high`) | Planning (`medium`) |
 | --- | --- | --- |
-| [`settings.json`](settings.json) (new sessions) | `gpt-6.2-sol` | `high` |
-| [`plan-mode.json`](plan-mode.json) (planning) | `gpt-6.2-astra` | `medium` |
+| `github-copilot` | `gpt-6.2-sol` | `gpt-6.2-astra` |
+| `anthropic` | `claude-sonnet-5-6` | `claude-opus-5-6` |
 
 Edit the installed copies to set this machine's models. Reinstalling does not merge or
-overwrite either file; the installer prints a `diff` command when one differs from
-the starter, and a notice when `settings.json` has no `defaultModel`.
+overwrite either file; the installer prints a `diff` command when other settings
+differ from the starter, and a notice when `settings.json` has no `defaultModel`.
 Credentials and sessions are untouched. If you keep an
 existing keybindings file, add `"app.thinking.cycle": []` or bind that action
 to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the

@@ -1,5 +1,0 @@
-{
-  "provider": "github-copilot",
-  "model": "gpt-6.2-astra",
-  "thinkingLevel": "medium"
-}

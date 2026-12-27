@@ -71,15 +71,28 @@ class InstallerTests(unittest.TestCase):
             'exit "${IMPORT_STATUS:-0}"\n')
         mise_bin.chmod(0o755)
 
-    def run_tool_configs_installer(self, **env):
+    def run_tool_configs_installer(self, providers=("github-copilot",), **env):
+        fakes = self.root / "fakes"
+        fakes.mkdir(exist_ok=True)
+        rows = "".join(f"{name} model 1M 1K yes yes\\n" for name in providers)
+        models = json.dumps({"models": [{"provider": name} for name in providers]})
+        for name, output in (("pi", rows), ("omp", models)):
+            fake = fakes / name
+            fake.write_text(f"#!/usr/bin/env bash\nprintf '{output}'\n")
+            fake.chmod(0o755)
+        # mise shims resolve slowly, or not at all, under a temporary HOME.
+        path = os.pathsep.join(p for p in os.environ["PATH"].split(os.pathsep)
+                               if not p.endswith("mise/shims"))
         for name in ("tool-configs", "ai-configs"):
             component = self.root / name
             if not component.exists():
                 shutil.copytree(REPO / name, component)
             result = subprocess.run(
                 [str(component / "install.sh")], capture_output=True, text=True, check=False,
+                start_new_session=True,  # no /dev/tty, so nothing can prompt
                 env={**os.environ, "HOME": str(self.root), "XDG_CONFIG_HOME": "",
-                     "PI_CODING_AGENT_DIR": "", "DOTFILES_LINK_CHOICE_FILE": "", **env})
+                     "PI_CODING_AGENT_DIR": "", "DOTFILES_LINK_CHOICE_FILE": "",
+                     "PATH": f"{fakes}:{path}", **env})
             if result.returncode:
                 return result
         return result
@@ -166,11 +179,41 @@ class InstallerTests(unittest.TestCase):
         for name in ("config.yml", "keybindings.yml"):
             destination = self.root / ".omp/agent" / name
             self.assertFalse(destination.is_symlink())
-            self.assertEqual(destination.read_bytes(), (component / "omp" / name).read_bytes())
+            self.assertTrue(destination.read_text().endswith((component / "omp" / name).read_text()))
             self.assertTrue(os.access(destination, os.W_OK))
+        self.assertIn("default: github-copilot/gpt-6.2-sol:high",
+                      (self.root / ".omp/agent/config.yml").read_text())
+        self.assertEqual(json.loads((self.root / ".pi/agent/settings.json").read_text()),
+                         {"theme": "kanagawa-wave", "defaultProvider": "github-copilot",
+                          "defaultModel": "gpt-6.2-sol", "defaultThinkingLevel": "high"})
         self.assertEqual(pi_mcp.read_text(), '{"mcpServers":{"existing":{"url":"https://example.com/mcp"}}}\n')
         self.assertFalse((config_home / "opencode" / "opencode.json").exists())
         self.assertFalse((self.root / ".gemini").exists())
+
+    def test_models_follow_the_detected_provider(self):
+        result = self.run_tool_configs_installer(providers=("anthropic",))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        plan = self.root / ".pi/agent/plan-mode.json"
+        self.assertEqual(json.loads(plan.read_text()),
+                         {"provider": "anthropic", "model": "claude-opus-5-6",
+                          "thinkingLevel": "medium"})
+        self.assertNotIn("Compare: diff", result.stdout)
+
+        result = self.run_tool_configs_installer(providers=("github-copilot",))
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("anthropic", plan.read_text())
+        self.assertIn("Provider anthropic", result.stdout)
+        self.assertIn("github-copilot/gpt-6.2-astra:medium", result.stdout)
+
+    def test_models_are_omitted_without_a_provider_or_terminal(self):
+        result = self.run_tool_configs_installer(providers=())
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("defaultModel\"", (self.root / ".pi/agent/settings.json").read_text())
+        self.assertFalse((self.root / ".pi/agent/plan-mode.json").exists())
+        self.assertNotIn("modelRoles", (self.root / ".omp/agent/config.yml").read_text())
 
     def test_antigravity_installs_review_defaults_and_instruction_link(self):
         component = self.root / "ai-configs" / "antigravity"

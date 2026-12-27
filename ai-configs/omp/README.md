@@ -8,8 +8,8 @@ Select `ai-configs` and `themes` in `./install.sh`. For standalone setup, put
 ./themes/omp/install.sh
 ```
 
-The tool config installer can run without `omp`. It copies [`config.yml`](config.yml)
-to `~/.omp/agent/config.yml`; if only `config.yaml` exists there, it uses that file
+The tool config installer can run without `omp`. It creates `~/.omp/agent/config.yml`
+from [`config.yml`](config.yml); if only `config.yaml` exists there, it uses that file
 instead. See [shared instructions and review commands](../README.md). To inspect
 the entry point in a fresh main session, run `omp render-system | grep -F 'caveman.instructions.md'`.
 
@@ -17,12 +17,15 @@ Set `PI_CODING_AGENT_DIR` to use a different agent directory, and use the same
 value for both installers. See [OMP themes](../../themes/omp/README.md) to
 install and select Kanagawa Wave on an existing OMP setup.
 
-The starter uses GitHub Copilot `gpt-6.2-sol` at high effort for normal work
-and `gpt-6.2-astra` at medium effort in plan mode. When enabled, the advisor
-uses `gpt-6.2-astra` at high effort.
+A new config gets its model roles from the [provider profile](../README.md#models):
+
+| Profile | Default (`high`) | Plan (`medium`) | Advisor (`high`) |
+| --- | --- | --- | --- |
+| `github-copilot` | `gpt-6.2-sol` | `gpt-6.2-astra` | `gpt-6.2-astra` |
+| `anthropic` | `claude-sonnet-5-6` | `claude-opus-5-6` | `claude-opus-5-6` |
 
 Edit the installed copy to set this machine's models and preferences. Reinstalling
-does not merge or overwrite it. When it differs from the starter, the installer
+does not merge or overwrite it. When other settings differ from the starter, the installer
 prints a `diff` command; copy over the keys you want. If you have a legacy
 `settings.json`, let OMP migrate it before installing the starter.
 
