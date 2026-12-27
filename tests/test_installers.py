@@ -225,10 +225,10 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((self.root / ".pi").exists())
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse(omp_config.is_symlink())
-        self.assertEqual(omp_config.read_bytes(), (REPO / "ai-configs/omp/config.yml").read_bytes())
-        self.assertEqual((pi_agent_dir / "config.yaml.backup").read_text(), local_settings)
+        self.assertEqual(omp_config.read_text(), local_settings)
+        self.assertFalse((pi_agent_dir / "config.yaml.backup").exists())
         self.assertFalse((pi_agent_dir / "config.yml").exists())
+        self.assertIn("Compare: diff", result.stdout)
         self.assertFalse((self.root / ".omp").exists())
         self.assertEqual((config_home / "bat" / "config").resolve(),
                          self.root / "tool-configs" / "bat" / "config")
@@ -248,10 +248,10 @@ class InstallerTests(unittest.TestCase):
             config_home / "opencode" / "opencode.jsonc",
             config_home / "opencode" / "cli.json",
             self.root / ".pi/agent/keybindings.json",
-            self.root / ".omp/agent/config.yml",
             self.root / ".omp/agent/keybindings.yml",
         )
-        for destination in destinations:
+        models = (self.root / ".pi/agent/settings.json", self.root / ".omp/agent/config.yml")
+        for destination in destinations + models:
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text("keep local settings\n")
         fallback = self.root / ".omp/agent/keybindings.yaml"
@@ -262,7 +262,8 @@ class InstallerTests(unittest.TestCase):
         result = self.run_tool_configs_installer(DOTFILES_LINK_CHOICE_FILE=str(choice))
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        for destination in destinations:
+        self.assertIn("No default model", result.stdout)
+        for destination in destinations + models:
             self.assertEqual(destination.read_text(), "keep local settings\n")
             self.assertFalse(destination.is_symlink())
 
@@ -282,9 +283,10 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(destinations[5].read_bytes(),
                          (self.root / "ai-configs" / "pi/keybindings.json").read_bytes())
         self.assertEqual(destinations[6].read_bytes(),
-                         (self.root / "ai-configs/omp/config.yml").read_bytes())
-        self.assertEqual(destinations[7].read_bytes(),
                          (self.root / "ai-configs/omp/keybindings.yml").read_bytes())
+        for destination in models:
+            self.assertEqual(destination.read_text(), "keep local settings\n")
+            self.assertFalse(Path(str(destination) + ".backup").exists())
         self.assertEqual(fallback.read_text(), "app.plan.toggle: Ctrl+P\n")
 
     def test_tool_configs_leaves_separate_omp_legacy_keybindings_effective(self):

@@ -24,11 +24,22 @@ if [[ $omp != "$pi" ]]; then
     link_files "$BASEDIR/AGENTS.md" "$omp/AGENTS.md"
 fi
 
-for name in settings.json plan-mode.json; do
-    if [[ ! -e $pi/$name && ! -L $pi/$name ]]; then
-        copy_files "$BASEDIR/pi/$name" "$pi/$name"
+# Model configs hold this machine's choices: install once, never overwrite.
+copy_default() {
+    local src=$1 dst=$2
+    if [[ ! -e $dst && ! -L $dst ]]; then
+        copy_files "$src" "$dst"
+    elif ! cmp -s -- "$src" "$dst"; then
+        info 'Keeping %s. Compare: diff %q %q' "$dst" "$dst" "$src"
     fi
+}
+
+for name in settings.json plan-mode.json; do
+    copy_default "$BASEDIR/pi/$name" "$pi/$name"
 done
+if [[ -f $pi/settings.json ]] && ! grep -q '"defaultModel"' "$pi/settings.json"; then
+    info 'No default model in %s; see %s' "$pi/settings.json" "$BASEDIR/pi/settings.json"
+fi
 
 config="$opencode/opencode.jsonc"
 if [[ ! -e $config && ! -L $config ]] && [[ -e $opencode/opencode.json || -L $opencode/opencode.json ]]; then
@@ -41,8 +52,8 @@ fi
 copy_files \
     "$BASEDIR/opencode/opencode.jsonc" "$config" \
     "$BASEDIR/opencode/cli.json" "$opencode/cli.json" \
-    "$BASEDIR/pi/keybindings.json" "$pi/keybindings.json" \
-    "$BASEDIR/omp/config.yml" "$omp_config"
+    "$BASEDIR/pi/keybindings.json" "$pi/keybindings.json"
+copy_default "$BASEDIR/omp/config.yml" "$omp_config"
 
 omp_keybindings="$omp/keybindings.yml"
 if [[ ! -e $omp_keybindings && ! -L $omp_keybindings ]]; then

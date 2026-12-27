@@ -14,8 +14,10 @@ The installer copies each model profile to the agent directory only if its file 
 | [`settings.json`](settings.json) (new sessions) | `gpt-6.2-sol` | `high` |
 | [`plan-mode.json`](plan-mode.json) (planning) | `gpt-6.2-astra` | `medium` |
 
-Edit the installed copies to customize them. Reinstalling does not merge or
-overwrite either file. Credentials and sessions are untouched. If you keep an
+Edit the installed copies to set this machine's models. Reinstalling does not merge or
+overwrite either file; the installer prints a `diff` command when one differs from
+the starter, and a notice when `settings.json` has no `defaultModel`.
+Credentials and sessions are untouched. If you keep an
 existing keybindings file, add `"app.thinking.cycle": []` or bind that action
 to a key other than `shift+tab`. Restart Pi without `-e` if you were trying the
 upstream extension manually.

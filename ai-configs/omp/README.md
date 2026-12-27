@@ -21,10 +21,10 @@ The starter uses GitHub Copilot `gpt-6.2-sol` at high effort for normal work
 and `gpt-6.2-astra` at medium effort in plan mode. When enabled, the advisor
 uses `gpt-6.2-astra` at high effort.
 
-Edit the writable copy for local preferences. If you have a customized config,
-choose `D` to view the diff, then skip and apply only the keys you want. Overwrite
-and backup replace the whole file; the installer does not merge settings. If you
-have a legacy `settings.json`, let OMP migrate it before installing the starter.
+Edit the installed copy to set this machine's models and preferences. Reinstalling
+does not merge or overwrite it. When it differs from the starter, the installer
+prints a `diff` command; copy over the keys you want. If you have a legacy
+`settings.json`, let OMP migrate it before installing the starter.
 
 ## Prompt appearance
 
