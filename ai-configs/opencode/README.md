@@ -19,11 +19,11 @@ Files go into `${XDG_CONFIG_HOME:-$HOME/.config}/opencode`:
 
 Edit the installed config files for local preferences. Identical copies are left
 alone without prompting. For differing files or other conflicts, the installer
-asks whether to skip, overwrite, or back up to `.backup`. Choose `D` to view an
-existing → incoming diff and return to the prompt (also available for links).
-Choose skip to preserve local edits; overwrite and backup replace the whole file,
-not merge settings. Uppercase `S`/`O`/`B` applies the choice to remaining conflicts
-across links and copies. Matching instruction symlinks are left alone.
+asks whether to skip, overwrite, or back up to `.backup`. Choose `D` to
+[compare or merge by hand](../../README.md) and return to the prompt.
+Choose skip to preserve local edits; overwrite and backup replace the whole file.
+Uppercase `S`/`O`/`B` applies the choice to remaining conflicts across links and
+copies. Matching instruction symlinks are left alone.
 JSONC supports comments and trailing commas; JSON uses standard JSON syntax.
 Both formats configure the same settings. Keep one format rather than both.
 

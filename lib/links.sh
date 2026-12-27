@@ -24,14 +24,27 @@ copy_files() {
 }
 
 _install_diff() {
-    local src=$1 dst=$2 status target
+    local src=$1 dst=$2 mode=$3 status target editor
 
     if [[ -L $dst ]]; then
         target=$(readlink -- "$dst") || return 1
         info 'Existing symlink: %s -> %s' "$(_link_display_path "$dst")" "$target"
     fi
 
-    if [[ -f $src && -f $dst ]] || [[ -d $src && -d $dst ]]; then
+    if [[ -f $src && -f $dst ]] && ! cmp -s -- "$src" "$dst" &&
+        editor=$(command -v nvim || command -v vim); then
+        local -a args=(-d)
+        # A merge into a copy must not change the repository file.
+        if [[ $mode == copy ]]; then
+            args+=(-c 'wincmd l | setlocal readonly nomodifiable | wincmd h')
+        fi
+        "$editor" "${args[@]}" -- "$dst" "$src" < /dev/tty || return
+        if [[ $mode == copy ]]; then
+            info 'To keep a merged file, choose s; o and b replace it.'
+        else
+            info 'To use edits to the repository file, choose o or b; s keeps your file.'
+        fi
+    elif [[ -f $src && -f $dst ]] || [[ -d $src && -d $dst ]]; then
         if diff -ru -- "$dst" "$src"; then
             info 'Contents are identical; the file type or link target may still differ.'
         else
@@ -113,7 +126,7 @@ _install_files() {
                 while :; do
                     user 'File already exists: \e[1;36m%s\e[0m' "$display_dst" > /dev/tty
                     printf '       %s from: %s\n' "$operation" "$display_src" > /dev/tty
-                    printf '       \033[0;34m[s]\033[0mkip  \033[1;34m[S]\033[0mkip all  \033[0;31m[o]\033[0mverwrite  \033[1;31m[O]\033[0mverwrite all  \033[0;32m[b]\033[0mackup  \033[1;32m[B]\033[0mackup all  \033[1;34m[D]\033[0miff? ' > /dev/tty
+                    printf '       \033[0;34m[s]\033[0mkip  \033[1;34m[S]\033[0mkip all  \033[0;31m[o]\033[0mverwrite  \033[1;31m[O]\033[0mverwrite all  \033[0;32m[b]\033[0mackup  \033[1;32m[B]\033[0mackup all  \033[1;34m[D]\033[0miff/merge? ' > /dev/tty
                     if ! IFS= read -r action < /dev/tty; then
                         printf 'No choice received for %s\n' "$display_dst" >&2
                         return 1
@@ -121,7 +134,7 @@ _install_files() {
                     case $action in
                         [sSoObB]) break ;;
                         [dD])
-                            if ! _install_diff "$src" "$dst" > /dev/tty 2>&1; then
+                            if ! _install_diff "$src" "$dst" "$mode" > /dev/tty 2>&1; then
                                 user 'Could not display the full diff; choose skip to preserve the existing file.' > /dev/tty
                             fi
                             ;;

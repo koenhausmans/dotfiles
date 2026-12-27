@@ -198,7 +198,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(json.loads(plan.read_text()),
                          {"provider": "anthropic", "model": "claude-opus-5-6",
                           "thinkingLevel": "medium"})
-        self.assertNotIn("Compare: diff", result.stdout)
+        self.assertNotIn("Compare: ", result.stdout)
 
         result = self.run_tool_configs_installer(providers=("github-copilot",))
 
@@ -271,7 +271,7 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(omp_config.read_text(), local_settings)
         self.assertFalse((pi_agent_dir / "config.yaml.backup").exists())
         self.assertFalse((pi_agent_dir / "config.yml").exists())
-        self.assertIn("Compare: diff", result.stdout)
+        self.assertIn("Compare: ", result.stdout)
         self.assertFalse((self.root / ".omp").exists())
         self.assertEqual((config_home / "bat" / "config").resolve(),
                          self.root / "tool-configs" / "bat" / "config")

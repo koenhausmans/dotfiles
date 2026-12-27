@@ -22,7 +22,9 @@ Each selected installer starts with a bold cyan heading, separated by blank line
 Existing files are skipped, backed up or overwritten on request; re-running is safe.
 For file conflicts, uppercase `S`/`O`/`B` applies skip/overwrite/backup across all
 remaining components in this run; lowercase `s`/`o`/`b` applies to one file.
-Choose `D` to view an existing → incoming diff, then choose an action.
+Choose `D` to compare existing (left) and incoming (right) files in `nvim -d` or
+`vim -d`, falling back to a plain diff. To merge into a copied file, edit the left
+side and then skip. For a link, edit the right side and then overwrite or back up.
 
 | Component | Installs |
 |---|---|

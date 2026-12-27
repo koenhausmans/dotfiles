@@ -96,7 +96,13 @@ shared_yaml() {
 }
 
 keeping() {
-    info 'Keeping %s. Compare: diff %q %q' "$1" "$1" "$2"
+    local compare=diff
+    if command -v nvim > /dev/null; then
+        compare='nvim -d'
+    elif command -v vim > /dev/null; then
+        compare='vim -d'
+    fi
+    info 'Keeping %s. Compare: %s %q %q' "$1" "$compare" "$1" "$2"
 }
 
 setup_pi_models() {

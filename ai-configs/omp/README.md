@@ -26,7 +26,7 @@ A new config gets its model roles from the [provider profile](../README.md#model
 
 Edit the installed copy to set this machine's models and preferences. Reinstalling
 does not merge or overwrite it. When other settings differ from the starter, the installer
-prints a `diff` command; copy over the keys you want. If you have a legacy
+prints a compare command; copy over the keys you want. If you have a legacy
 `settings.json`, let OMP migrate it before installing the starter.
 
 ## Prompt appearance

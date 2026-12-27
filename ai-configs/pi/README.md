@@ -17,7 +17,7 @@ The installer creates [`settings.json`](settings.json) (new sessions) and
 | `anthropic` | `claude-sonnet-5-6` | `claude-opus-5-6` |
 
 Edit the installed copies to set this machine's models. Reinstalling does not merge or
-overwrite either file; the installer prints a `diff` command when other settings
+overwrite either file; the installer prints a compare command when other settings
 differ from the starter, and a notice when `settings.json` has no `defaultModel`.
 Credentials and sessions are untouched. If you keep an
 existing keybindings file, add `"app.thinking.cycle": []` or bind that action
