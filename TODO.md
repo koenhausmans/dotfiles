@@ -21,4 +21,8 @@ Neovim ToDo
 
 Pi
 --
-- [ ] How to set different default models for pi and omp when on different machines?
+
+OMP ToDo:
+=========
+- [ ] OMP web access, is that a possibility?
+
